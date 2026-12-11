@@ -262,6 +262,17 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 - **Decisión:** un commit por paso con el formato `tipo(ámbito): resultado`, para que la historia cuente el orden: base → API → simulación → sesión → consulta → formulario → rendimiento → documentos.
 - Usé un asistente de IA para acelerar la escritura. Las decisiones, los supuestos y el análisis del incidente los revisé y los puedo defender.
 
+### D-25 Código en español, con los nombres del contrato y del negocio
+- **Tema:** mantenibilidad
+- **Contexto:** el enunciado no exige un idioma para el código. El contrato de la API usa campos en español (`pedido`, `asesora`, `valor_a_pagar`, `fecha_entrega`), el glosario define el negocio en español y las usuarias son agentes de Itagüí.
+- **Alternativas consideradas:**
+  - *Código en inglés y textos de pantalla en español:* es lo más común en proyectos internacionales, pero obliga a traducir cada campo del contrato (`valor_a_pagar` → `amountDue`) y a mantener esa traducción, con riesgo de errores.
+  - *Código en español con los mismos nombres del contrato y del glosario:* una sola palabra para cada concepto, del negocio a la API y al código.
+- **Decisión:** identificadores, pruebas, textos y documentos en español. Los tipos del contrato conservan los nombres exactos de la API, en `snake_case`.
+- **Por qué:** es el lenguaje ubicuo de Domain-Driven Design: negocio, API y código usan las mismas palabras (asesora, agente, abono, campaña). La respuesta de la API se usa tal cual, sin una capa de traducción.
+- **Consecuencias y trade-offs:** el código mezcla los nombres en inglés de React y del navegador (`useState`, `fetch`) con los nombres propios en español. A un desarrollador que no hable español le costaría más entrar al proyecto.
+- **Dónde se ve:** `src/api/contrato.ts`, `src/textos.ts`, todo `src/`.
+
 ## Lo que dejé fuera y por qué
 
 - **Pruebas en navegadores reales (Playwright en Chrome, Edge y Firefox):** el tiempo de descarga e instalación no cabía. La compatibilidad se cuidó usando solo APIs estándar con soporte en los 3 (`Intl`, `inert`, `crypto.randomUUID`, `AbortController`).
