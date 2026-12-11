@@ -109,7 +109,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 - **Decisión:** botón «Devolución» con `aria-label` «Solicitar devolución del pedido P-… de <nombre>», solo si el estado es ENTREGADO.
 - **Por qué:** quien usa el teclado o un lector de pantalla oye exactamente qué va a abrir. El formulario repite la asesora y el documento enmascarado.
 - **Consecuencias y trade-offs:** un clic más que hacer clic en la fila. Los pedidos no entregados no tienen acción, porque no admiten devolución.
-- **Dónde se ve:** `src/pedidos/TablaPedidos.tsx`, `src/devolucion/SolicitudDevolucion.tsx`.
+- **Dónde se ve:** `src/pedidos/TablaPedidos.tsx`, `src/devolucion/PantallaDevolucion.tsx`.
 
 ### D-09 Sesión y borrador solo en memoria; reingreso en un diálogo encima del formulario
 - **Tema:** seguridad
@@ -128,7 +128,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 - **Consecuencias y trade-offs:**
   - si se recarga la página, se pierden la sesión y el borrador (R-14, aceptado);
   - con el ingreso simulado, cualquiera que escriba el mismo código recupera el borrador; con la identidad corporativa (D-11) eso exige la credencial de la agente.
-- **Dónde se ve:** `src/sesion/ProveedorSesion.tsx`, `src/sesion/DialogoReingreso.tsx`, `src/App.tsx`, `src/estilos.css`, pruebas en `src/devolucion/SolicitudDevolucion.test.tsx`.
+- **Dónde se ve:** `src/sesion/ProveedorSesion.tsx`, `src/sesion/DialogoReingreso.tsx`, `src/App.tsx`, `src/estilos.css`, pruebas en `src/devolucion/PantallaDevolucion.test.tsx`.
 
 ### D-10 El servidor decide el vencimiento; el cliente además cierra la pantalla por inactividad
 - **Tema:** seguridad, arquitectura
@@ -179,6 +179,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 - **Decisión:** `validarSolicitud` valida el formato del contrato; los 8 días (`409`) y el titular (`422`) los decide la API y el front los muestra.
 - **Por qué:** respuesta inmediata en errores de formato, una sola fuente de verdad para las reglas de negocio y nada que se desincronice si cambia la política.
 - **Consecuencias y trade-offs:** la regla de formato existe en front y back (R-07); los `400` de la API se muestran en el campo que indican.
+- **Tipos:** el borrador admite campos vacíos (`Banco | ''`). `validarSolicitud` devuelve `{ valida: true, solicitud }` con el tipo del contrato solo después de comprobar que está completa, sin conversiones con `as`.
 - **Dónde se ve:** `src/dominio/validacionDevolucion.ts`, `src/dominio/borradorDevolucion.ts`.
 
 ### D-14 Errores: resumen con enlaces y error junto a cada campo
@@ -190,7 +191,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
   - *Resumen + error en línea:* el patrón de los formularios del gobierno británico (GOV.UK).
 - **Decisión:** al enviar con errores, el foco va al resumen (`role="group"` con título). Cada error enlaza a su campo, que tiene `aria-invalid` y `aria-describedby` con el mensaje. Los mensajes dicen cómo corregir («Escriba el documento con 6 a 10 dígitos, sin puntos ni espacios»).
 - **Por qué:** la agente atiende con la asesora en la línea; necesita saber en un vistazo qué corregir sin recorrer el formulario.
-- **Consecuencias y trade-offs:** el formulario crece al mostrar el resumen. Los errores de la API con un campo desconocido caen en el bloque de productos (ver «Si tuviera más tiempo»).
+- **Consecuencias y trade-offs:** el formulario crece al mostrar el resumen. Si la API señala un campo que no está en el formulario, se muestra un mensaje general en lugar de ubicarlo en un campo equivocado.
 - **Dónde se ve:** `src/devolucion/FormularioDevolucion.tsx`, `src/devolucion/MensajeError.tsx`.
 
 ### D-15 Protección de los datos personales (Ley 1581)
@@ -267,10 +268,10 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 - **Decisión:** Vitest + Testing Library + MSW + axe-core, todo con `npm test`. Los archivos corren en serie para que las mediciones de tiempo sean estables.
 - **Por qué:** prueban el comportamiento que importa al negocio con la misma API simulada que usa la app.
 - **Consecuencias y trade-offs:** jsdom no pinta: no mide contraste, desplazamiento real ni tareas largas del navegador.
-- **Qué probé (41 pruebas):**
+- **Qué probé (42 pruebas):**
   - consulta: los 6 pedidos de 4.1 como los ve la agente, fila por fila (montos, estado, hora de registro en Colombia con el equipo en Tokio, fecha de entrega, «Sin ruta»), búsqueda por código y nombre, vacío, carga, 503 con reintento, error genérico y axe;
   - búsquedas concurrentes: una respuesta tardía no reemplaza la lista (el incidente), y una sola petición por búsqueda;
-  - formulario: cabecera con el documento enmascarado, ayudas de venta no seleccionables, radicación correcta, errores por campo con foco en el resumen, `422` con los datos del incidente, `409` fuera de los 8 días, errores `400` de la API mostrados en su campo, sesión vencida con la misma agente (conserva, devuelve el foco y no usa almacenamiento ni cookies), con otra agente (descarta y vuelve a la consulta) y por inactividad, idempotencia con reenvío idéntico y con cuenta corregida, `autocomplete="off"` y axe con y sin errores;
+  - formulario: cabecera con el documento enmascarado, ayudas de venta no seleccionables, radicación correcta, errores por campo con foco en el resumen, `422` con los datos del incidente, `409` fuera de los 8 días, errores `400` de la API mostrados en su campo (o en un mensaje general si el campo no existe en el formulario), sesión vencida con la misma agente (conserva, devuelve el foco y no usa almacenamiento ni cookies), con otra agente (descarta y vuelve a la consulta) y por inactividad, idempotencia con reenvío idéntico y con cuenta corregida, `autocomplete="off"` y axe con y sin errores;
   - configuración: la campaña se lee del ambiente y la app falla con un mensaje claro si falta;
   - rendimiento: primeros pedidos en menos de 2 s con 50.000 (unos 360 ms), lista con 50.000 cargados en menos de 200 ms (unos 14 ms y 25 filas en el DOM), API simulada ordenando y buscando en menos de 200 ms (unos 35 a 45 ms), y recorrido de las 250 páginas por cursor sin repetidos y en orden.
 - **Qué probé a mano:** el flujo completo (búsqueda, devolución radicada y rechazo por titular) en Chrome, Edge y Firefox.
@@ -384,4 +385,3 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 4. Pruebas de contrato contra el OpenAPI del equipo de la API (R-06).
 5. Aviso de cortesía «su sesión vencerá en 1 minuto».
 6. Pedirle a la API el campo `devolvible_hasta`, `Content-Encoding: gzip` y confirmar si el buscador debe distinguir la ñ (R-01, R-08, R-17).
-7. Limpiezas menores: errores `400` con un campo desconocido en un mensaje general; renombrar el componente `SolicitudDevolucion` para que no choque con el tipo del contrato; quitar los `export` que nadie usa; tipos del borrador con `Banco | ''` en lugar de conversiones con `as`.

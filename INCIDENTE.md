@@ -54,11 +54,11 @@ AS-50211 (Luz Dary Ospina Gómez) llamó por un perfume Brisa defectuoso del ped
 | No se muestran los resultados anteriores mientras carga la nueva búsqueda (sin `placeholderData`) | `src/pedidos/usePedidos.ts` |
 | La pantalla dice para qué búsqueda es la lista: «2 pedidos para «AS-50211»» | `src/pedidos/ConsultaPedidos.tsx` |
 | El botón de cada fila nombra el pedido y la asesora: «Solicitar devolución del pedido P-1709377 de Gloria Patricia Arango Mejía» | `src/pedidos/TablaPedidos.tsx` |
-| El formulario muestra la asesora (código y nombre) y su documento enmascarado, para confirmarlo con quien llama | `src/devolucion/SolicitudDevolucion.tsx` |
+| El formulario muestra la asesora (código y nombre) y su documento enmascarado, para confirmarlo con quien llama | `src/devolucion/PantallaDevolucion.tsx` |
 | El borrador vive solo en memoria. Al vencer la sesión, el formulario sigue montado debajo del diálogo de reingreso; si entra otra agente, se descarta | `src/sesion/ProveedorSesion.tsx`, `src/App.tsx` |
 | `422 TITULAR_NO_COINCIDE` se muestra en el campo del documento | `src/devolucion/FormularioDevolucion.tsx` |
 | Prueba que reproduce el incidente: la respuesta de `AS-5` llega 800 ms tarde y la lista de `AS-50211` no cambia | `src/pedidos/BusquedaConcurrente.test.tsx` |
-| Prueba del 422 con los datos del incidente (P-1709377 con el documento de AS-50211) | `src/devolucion/SolicitudDevolucion.test.tsx` |
+| Prueba del 422 con los datos del incidente (P-1709377 con el documento de AS-50211) | `src/devolucion/PantallaDevolucion.test.tsx` |
 
 ## Acciones fuera de esta aplicación (sus dueños)
 
