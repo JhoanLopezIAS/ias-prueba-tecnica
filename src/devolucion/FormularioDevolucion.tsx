@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import type { DevolucionRadicada } from '../api/contrato'
 import type { PedidoDetalle } from '../api/contrato'
 import { ErrorApi } from '../api/cliente'
 import { borradorVacio, construirSolicitud, type BorradorDevolucion, type BorradorLinea } from '../dominio/borradorDevolucion'
@@ -27,6 +28,7 @@ function erroresDelServidor(error: unknown): Record<string, string> | null {
 function mensajeGeneral(error: unknown): string | null {
   if (!(error instanceof ErrorApi)) return error ? T.errorInesperado : null
   if (error.codigo === 'NO_DEVOLVIBLE') return T.noDevolvible
+  if (error.status === 404) return T.noEncontrado
   if (error.status === 503) return T.noDisponible
   if (error.status === 400 || error.status === 401 || error.codigo === 'TITULAR_NO_COINCIDE') return null
   return T.errorInesperado
@@ -36,7 +38,7 @@ function ResumenErrores({ errores, refResumen }: Readonly<{ errores: Record<stri
   const entradas = Object.entries(errores)
   if (entradas.length === 0) return null
   return (
-    <div ref={refResumen} className="resumen-errores" tabIndex={-1} aria-labelledby="dev-resumen-titulo">
+    <div ref={refResumen} className="resumen-errores" role="group" tabIndex={-1} aria-labelledby="dev-resumen-titulo">
       <h2 id="dev-resumen-titulo">{T.resumenErrores}</h2>
       <ul>
         {entradas.map(([id, mensaje]) => (
@@ -54,6 +56,7 @@ export function FormularioDevolucion({ pedido, onVolver }: Readonly<Props>) {
   const [errores, setErrores] = useState<Record<string, string>>({})
   const refResumen = useRef<HTMLDivElement>(null)
   const registro = useRegistrarDevolucion(pedido.id)
+  const [radicada, setRadicada] = useState<DevolucionRadicada | null>(null)
 
   const mostrarErrores = (nuevos: Record<string, string>) => {
     setErrores(nuevos)
@@ -71,7 +74,12 @@ export function FormularioDevolucion({ pedido, onVolver }: Readonly<Props>) {
     if (encontrados.length > 0) return mostrarErrores(erroresPorControl(encontrados, solicitud))
     setErrores({})
     registro.mutate(solicitud, {
-      onSuccess: () => setBorrador(borradorVacio(pedido.lineas)),
+      // Se limpian el borrador y la mutación para que el documento y la cuenta no sigan en memoria.
+      onSuccess: (resultado) => {
+        setBorrador(borradorVacio(pedido.lineas))
+        setRadicada(resultado)
+        registro.reset()
+      },
       onError: (error) => {
         const delServidor =
           error instanceof ErrorApi && error.errores.length > 0
@@ -82,10 +90,10 @@ export function FormularioDevolucion({ pedido, onVolver }: Readonly<Props>) {
     })
   }
 
-  if (registro.isSuccess) {
+  if (radicada) {
     return (
       <div role="status" className="aviso exito">
-        <p>{T.radicada(registro.data.id, formatearPesos(registro.data.valor_estimado))}</p>
+        <p>{T.radicada(radicada.id, formatearPesos(radicada.valor_estimado))}</p>
         <button type="button" onClick={onVolver}>
           {T.nuevaConsulta}
         </button>

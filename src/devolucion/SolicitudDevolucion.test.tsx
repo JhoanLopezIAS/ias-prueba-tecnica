@@ -114,6 +114,7 @@ describe('Solicitud de devolución', () => {
 
     const dialogo = await screen.findByRole('alertdialog', { name: 'Su sesión venció' })
     expect(localStorage.length + sessionStorage.length).toBe(0)
+    expect(document.cookie).toBe('')
     await usuario.type(within(dialogo).getByLabelText('Código de agente'), 'AG-112')
     await usuario.click(within(dialogo).getByRole('button', { name: 'Ingresar' }))
 
@@ -135,6 +136,8 @@ describe('Solicitud de devolución', () => {
     await usuario.click(within(dialogo).getByRole('button', { name: 'Ingresar' }))
 
     expect(screen.getByText('Agente AG-205')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Pedidos de la campaña C-17' })).toBeInTheDocument()
+    expect(screen.queryByText('XXXX4521')).not.toBeInTheDocument()
     expect(screen.queryByDisplayValue('00412387650')).not.toBeInTheDocument()
   })
 
@@ -155,6 +158,26 @@ describe('Solicitud de devolución', () => {
     const claves = clavesDeIdempotencia(espia)
     expect(claves.length).toBe(2)
     expect(new Set(claves).size).toBe(1)
+    espia.mockRestore()
+  })
+
+  it('usa otra Idempotency-Key si la agente cambia la solicitud después de un 503', async () => {
+    const espia = vi.spyOn(globalThis, 'fetch')
+    const { usuario } = renderizar()
+    await abrirDevolucion(usuario, 'P-1708812', 'Luz Dary Ospina Gómez')
+    await llenarPerfumeDefectuoso(usuario, '43874521', '00412387650')
+
+    usarEscenario('no-disponible')
+    await usuario.click(screen.getByRole('button', { name: 'Registrar devolución' }))
+    await screen.findByRole('alert')
+    usarEscenario('normal')
+    await usuario.type(screen.getByLabelText('Número de cuenta'), '9')
+    await usuario.click(screen.getByRole('button', { name: 'Registrar devolución' }))
+    await screen.findByText(/radicada/)
+
+    const claves = clavesDeIdempotencia(espia)
+    expect(claves.length).toBe(2)
+    expect(new Set(claves).size).toBe(2)
     espia.mockRestore()
   })
 
