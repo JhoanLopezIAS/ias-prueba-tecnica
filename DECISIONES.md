@@ -8,7 +8,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 | S-01 | La API simulada toma como hoy el **19 de noviembre de 2026** | Es la fecha de la operación descrita («al 19 de noviembre C-17 tiene 50.000 pedidos»). Con la fecha real, todos los pedidos superan los 8 días y toda devolución daría 409 | Se cambia la constante `HOY_SIMULADO` en `src/mocks/datos.ts` |
 | S-02 | La búsqueda compara el **inicio del código** o **parte del nombre**, sin distinguir mayúsculas ni tildes (`pena` encuentra «Peña») | El contrato dice «código (o su inicio) o parte de su nombre». La v1 encontró 37 resultados para «Peña» | Solo cambia la API simulada; el cliente envía `q` tal cual |
 | S-03 | El ingreso simulado solo pide el código de agente `AG-NNN` | El contrato no tiene endpoint de sesión y se pidió no integrar proveedores reales | Ver D-11 |
-| S-04 | La sesión vence **en el servidor** a los 10 min sin peticiones y el cliente se entera por el `401` | El enunciado dice «sin peticiones a la API», y eso solo lo sabe con certeza el servidor | Si se quiere avisar antes, se agrega un temporizador de cortesía (ver «Si tuviera más tiempo») |
+| S-04 | La sesión vence **en el servidor** a los 10 min sin peticiones; el cliente se entera por el `401` y, además, oculta la pantalla tras 10 min sin peticiones | El enunciado dice «sin peticiones a la API»: eso lo decide el servidor, pero la pantalla no debe quedar abierta si nadie hace peticiones | Ver D-10 |
 | S-05 | «Recorrer los 50.000 en una sola lista» significa una lista continua que pide páginas al bajar, no descargar las 50.000 de una vez | Las 50.000 pesan unos 45 MB: más de 18 s con el canal de 20 Mbps completo, compartido por 25 puestos | Ver D-05 |
 | S-06 | Si la sesión vence y entra **la misma agente**, se conserva lo digitado; si entra **otra**, se descarta | El enunciado pide no volver a digitar, y el glosario dice que en el cambio de turno otra agente usa el mismo navegador | Una línea en `ProveedorSesion.ingresar` |
 | S-07 | La misma `Idempotency-Key` devuelve la respuesta original **aunque cambie el cuerpo** | Así lo dice el contrato | Ver D-12 |
@@ -39,7 +39,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
   - *MSW:* intercepta `fetch`; en el navegador usa un Service Worker y en las pruebas, Node.
 - **Decisión:** MSW con un solo archivo de manejadores para el navegador y las pruebas.
 - **Por qué:** el código de la app hace `fetch` real a las rutas del contrato. Cuando exista la API, se quita la simulación y no cambia nada más. Las pruebas usan exactamente la misma API simulada.
-- **Consecuencias y trade-offs:** en el navegador la simulación corre en el hilo principal, algo que no pasará con la API real. Por eso se optimizó: ordena por claves numéricas y normaliza cada nombre distinto una sola vez. Ordenar o buscar sobre 50.000 tarda unos 35 a 45 ms; hay una prueba que exige menos de 200 ms. Las pruebas corren un archivo a la vez (`fileParallelism: false`): en paralelo, la competencia por la CPU volvía inestable la medición. La suite tarda unos 30 s en lugar de unos 10. Para no inflar el bloque principal se carga con `import()` dinámico.
+- **Consecuencias y trade-offs:** en el navegador la simulación corre en el hilo principal, algo que no pasará con la API real. Por eso se optimizó: ordena por claves numéricas y normaliza cada nombre distinto una sola vez. Ordenar o buscar sobre 50.000 tarda unos 35 a 45 ms; hay una prueba que exige menos de 200 ms. Las pruebas corren un archivo a la vez (`fileParallelism: false`): en paralelo, la competencia por la CPU volvía inestable la medición. La suite tarda unos 30 s en lugar de unos 10. Se carga con `import()` dinámico solo si `VITE_API_SIMULADA=true` (desarrollo y pruebas); el build de producción no la incluye, ni sus datos.
 - **Dónde se ve:** `src/mocks/apiSimulada.ts`, `src/mocks/navegador.ts`, `src/pruebas/servidorApi.ts`.
 
 ### D-03 TanStack Query para los datos del servidor
@@ -103,55 +103,70 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 ### D-08 La acción de cada fila nombra el pedido y la asesora
 - **Tema:** diseño, seguridad
 - **Contexto:** en el incidente la agente hizo clic en «la fila 2» sin ver de quién era.
-- **Alternativas consideradas:** *toda la fila es un enlace* (cómodo, pero fácil equivocarse y mal para el teclado); *un botón por fila solo en pedidos ENTREGADOS, con etiqueta completa*.
+- **Alternativas consideradas:**
+  - *Toda la fila es un enlace:* cómodo con el ratón, pero fácil de equivocarse y poco claro con el teclado.
+  - *Un botón por fila, solo en pedidos ENTREGADOS, con etiqueta completa.*
 - **Decisión:** botón «Devolución» con `aria-label` «Solicitar devolución del pedido P-… de <nombre>», solo si el estado es ENTREGADO.
 - **Por qué:** quien usa el teclado o un lector de pantalla oye exactamente qué va a abrir. El formulario repite la asesora y el documento enmascarado.
+- **Consecuencias y trade-offs:** un clic más que hacer clic en la fila. Los pedidos no entregados no tienen acción, porque no admiten devolución.
 - **Dónde se ve:** `src/pedidos/TablaPedidos.tsx`, `src/devolucion/SolicitudDevolucion.tsx`.
 
 ### D-09 Sesión y borrador solo en memoria; reingreso en un diálogo encima del formulario
 - **Tema:** seguridad
 - **Contexto:** la sesión vence mientras la asesora busca documentos (unos 14 min por llamada). Hay que volver sin digitar otra vez, pero la Ley 1581 prohíbe dejar datos personales en el navegador, y el navegador lo comparten tres turnos.
 - **Alternativas consideradas:**
-  - *`localStorage` (v1):* sobrevive al vencimiento, pero deja documento y cuenta para el siguiente turno y restauró el pedido equivocado en el incidente.
+  - *`localStorage` (v1):* sobrevive al vencimiento, pero deja documento y cuenta para el siguiente turno, y en el incidente restauró el pedido equivocado.
   - *`sessionStorage` cifrado:* la llave tendría que vivir en el mismo navegador, así que no protege de verdad, y sigue siendo almacenamiento.
   - *Volver a pedir los datos:* cumple la ley, pero no el requisito.
   - *Memoria de React + diálogo modal de reingreso que no desmonta la pantalla:* el borrador nunca toca el almacenamiento.
-- **Decisión:** token y borrador en memoria. Al recibir `401`, se muestra un `alertdialog` y el resto de la app queda `inert`. Al volver a ingresar, el foco regresa al control donde estaba la agente (WCAG 2.4.3). Si reingresa la misma agente, todo sigue igual; si es otra, se borra la caché y se vuelve a montar la pantalla.
+- **Decisión:**
+  - token y borrador en memoria;
+  - al vencer, se muestra un `alertdialog` y el resto de la app queda `inert` y **oculta** (`visibility: hidden`), así el documento y la cuenta no se ven detrás del diálogo;
+  - al volver a ingresar, el foco regresa al control donde estaba la agente (WCAG 2.4.3);
+  - si reingresa la misma agente, todo sigue igual; si es otra, se borra la caché, se vuelve a montar la pantalla y se regresa a la consulta, para que no herede el pedido de la llamada anterior.
 - **Por qué:** es la única opción que cumple a la vez «no digitar otra vez» y «nada en el almacenamiento».
-- **Consecuencias y trade-offs:** si se recarga la página, se pierden la sesión y el borrador (R-14, aceptado).
-- **Dónde se ve:** `src/sesion/ProveedorSesion.tsx`, `src/sesion/DialogoReingreso.tsx`, `src/App.tsx`, pruebas en `src/devolucion/SolicitudDevolucion.test.tsx`.
+- **Consecuencias y trade-offs:**
+  - si se recarga la página, se pierden la sesión y el borrador (R-14, aceptado);
+  - con el ingreso simulado, cualquiera que escriba el mismo código recupera el borrador; con la identidad corporativa (D-11) eso exige la credencial de la agente.
+- **Dónde se ve:** `src/sesion/ProveedorSesion.tsx`, `src/sesion/DialogoReingreso.tsx`, `src/App.tsx`, `src/estilos.css`, pruebas en `src/devolucion/SolicitudDevolucion.test.tsx`.
 
-### D-10 El vencimiento lo decide el servidor
+### D-10 El servidor decide el vencimiento; el cliente además cierra la pantalla por inactividad
 - **Tema:** seguridad, arquitectura
-- **Contexto:** la sesión vence a los 10 min sin peticiones.
-- **Alternativas consideradas:** *temporizador en el cliente* (puede desfasarse del servidor y abre dos fuentes de verdad); *`401` del servidor como única señal*.
-- **Decisión:** el cliente escucha cualquier `401` de consultas o mutaciones (suscripción a la caché de TanStack Query) y abre el reingreso.
-- **Por qué:** una sola fuente de verdad. La API simulada guarda la hora de la última petición de cada token y responde `401 SESION_VENCIDA` después de 10 min.
-- **Dónde se ve:** `src/sesion/ProveedorSesion.tsx`, `src/mocks/apiSimulada.ts`.
+- **Contexto:** la sesión vence a los 10 min sin peticiones. Si la agente no hace ninguna petición, el `401` nunca llega y el formulario con la cuenta quedaría a la vista sin límite.
+- **Alternativas consideradas:**
+  - *Solo el temporizador del cliente:* puede desfasarse del servidor y crea dos fuentes de verdad.
+  - *Solo el `401` del servidor:* una sola fuente de verdad, pero la pantalla queda abierta mientras no haya peticiones.
+  - *Las dos:* el servidor decide si el token sirve; el cliente solo oculta la pantalla tras 10 min sin peticiones.
+- **Decisión:** la tercera.
+  - El cliente escucha cualquier `401` de consultas o mutaciones (suscripción a la caché de TanStack Query) y abre el reingreso.
+  - Además, un temporizador de 10 min se reinicia con cada petición y abre el mismo reingreso.
+- **Por qué:** el servidor sigue siendo la autoridad. El temporizador del cliente solo protege lo que se ve en pantalla. La API simulada guarda la hora de la última petición de cada token y responde `401 SESION_VENCIDA` después de 10 min.
+- **Consecuencias y trade-offs:** si los relojes difieren, el cliente puede pedir el reingreso unos segundos antes que el servidor. Es inofensivo.
+- **Dónde se ve:** `src/sesion/ProveedorSesion.tsx` (`useVencerPorInactividad`), `src/mocks/apiSimulada.ts`.
 
 ### D-11 Cómo entraría la identidad corporativa
 - **Tema:** seguridad
-- **Contexto:** la sesión es simulada; el enunciado pide explicar la identidad corporativa.
+- **Contexto:** la sesión es simulada; el enunciado pide explicar cómo entraría la identidad corporativa.
 - **Alternativas consideradas:**
   - *Usuario y contraseña propios:* otra base de credenciales que proteger.
   - *OIDC con el proveedor corporativo (por ejemplo Microsoft Entra ID), Authorization Code + PKCE con MSAL:* inicio de sesión único y MFA.
   - *BFF con cookie `HttpOnly`:* el token nunca llega al JavaScript; es lo más seguro, pero exige un servidor intermedio que hoy no existe.
-- **Decisión:** OIDC con Authorization Code + PKCE; tokens de acceso cortos **en memoria** (`cacheLocation: 'memoryStorage'`); la API valida el token y saca de él el código de agente. Si se aprueba un BFF, migrar a cookie `HttpOnly`.
+- **Decisión:** OIDC con Authorization Code + PKCE y tokens de acceso cortos **en memoria** (`cacheLocation: 'memoryStorage'`). La API valida el token y saca de él el código de agente. Si se aprueba un BFF, se migra a cookie `HttpOnly`.
 - **Por qué:** cada agente entra con su cuenta (resuelve R-04) y la API no confía en lo que diga el cliente.
 - **Consecuencias y trade-offs:** solo hay que reemplazar `crearTokenSimulado` e `ingresar` en `ProveedorSesion`; el resto ya usa `useToken()`.
 - **Dónde se ve:** `src/sesion/ProveedorSesion.tsx`.
 
-### D-12 Una `Idempotency-Key` por borrador; se renueva solo tras una respuesta definitiva
+### D-12 `Idempotency-Key` atada al contenido de la solicitud
 - **Tema:** datos, seguridad
-- **Contexto:** «la solicitud no se registra dos veces». La misma clave devuelve la respuesta original.
+- **Contexto:** «la solicitud no se registra dos veces». La misma clave devuelve la respuesta original, aunque cambie el cuerpo.
 - **Alternativas consideradas:**
   - *Clave nueva por clic:* un reintento después de un 503 o un corte crearía otra devolución.
-  - *Una clave fija para siempre:* si la API respondió `422`, corregir el documento con la misma clave devolvería otra vez el `422`.
-  - *Clave por borrador que se renueva solo tras 400, 404, 409 o 422:* se mantiene en 401, 503 y errores de red.
+  - *Una clave fija por borrador:* si la agente corrige la cuenta después de un 503, la API devolvería la respuesta de la solicitud anterior, que no corresponde a lo que se ve.
+  - *Clave atada al cuerpo exacto:* se reusa solo si se reenvía exactamente lo mismo, y se renueva si cambia el cuerpo o si la respuesta fue definitiva (400, 404, 409, 422).
 - **Decisión:** la tercera, más el botón deshabilitado mientras se envía y la protección contra el doble clic.
-- **Por qué:** si no se sabe si se registró, se reintenta con la misma clave y la API deduplica. Si la respuesta fue un rechazo definitivo, la corrección es una solicitud nueva.
+- **Por qué:** si no se sabe si se registró, reenviar lo mismo usa la misma clave y la API deduplica. Si la agente cambió algo, es otra solicitud.
 - **Consecuencias y trade-offs:** si el navegador se cierra a mitad del envío, la clave se pierde (R-05).
-- **Dónde se ve:** `src/devolucion/useRegistrarDevolucion.ts`; la prueba «no registra dos veces» verifica 2 envíos con la misma clave.
+- **Dónde se ve:** `src/devolucion/useRegistrarDevolucion.ts`. Hay dos pruebas: el reenvío idéntico después de un 503 usa la misma clave, y el reenvío con la cuenta corregida usa otra.
 
 ### D-13 Validación del formato en funciones puras; las reglas de negocio las decide la API
 - **Tema:** arquitectura
@@ -168,100 +183,156 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 
 ### D-14 Errores: resumen con enlaces y error junto a cada campo
 - **Tema:** diseño, accesibilidad
-- **Contexto:** «los errores indican qué campo corregir» y WCAG 2.2 AA (3.3.1, 3.3.3, 4.1.3).
-- **Alternativas consideradas:** *avisos flotantes* (desaparecen y el lector no llega al campo); *solo error en línea* (con el teclado no se ve cuál falló); *resumen + error en línea* (patrón de los formularios del gobierno británico, GOV.UK).
-- **Decisión:** al enviar con errores, el foco va al resumen; cada error enlaza a su campo, que tiene `aria-invalid` y `aria-describedby` con el mensaje. Los mensajes dicen cómo corregir («Escriba el documento con 6 a 10 dígitos, sin puntos ni espacios»).
+- **Contexto:** «los errores indican qué campo corregir» y WCAG 2.2 AA (3.3.1, 3.3.3 y 4.1.3).
+- **Alternativas consideradas:**
+  - *Avisos flotantes:* desaparecen y el lector de pantalla no llega al campo.
+  - *Solo error en línea:* con el teclado no se ve cuál falló.
+  - *Resumen + error en línea:* el patrón de los formularios del gobierno británico (GOV.UK).
+- **Decisión:** al enviar con errores, el foco va al resumen (`role="group"` con título). Cada error enlaza a su campo, que tiene `aria-invalid` y `aria-describedby` con el mensaje. Los mensajes dicen cómo corregir («Escriba el documento con 6 a 10 dígitos, sin puntos ni espacios»).
+- **Por qué:** la agente atiende con la asesora en la línea; necesita saber en un vistazo qué corregir sin recorrer el formulario.
+- **Consecuencias y trade-offs:** el formulario crece al mostrar el resumen. Los errores de la API con un campo desconocido caen en el bloque de productos (ver «Si tuviera más tiempo»).
 - **Dónde se ve:** `src/devolucion/FormularioDevolucion.tsx`, `src/devolucion/MensajeError.tsx`.
 
 ### D-15 Protección de los datos personales (Ley 1581)
 - **Tema:** seguridad
-- **Decisión y por qué:**
-  - nada en `localStorage`, `sessionStorage`, IndexedDB ni cookies; hay una prueba que lo verifica;
-  - `autocomplete="off"`, sin corrector ni mayúsculas automáticas en documento y cuenta, para que el navegador no los guarde ni los sugiera al siguiente turno;
+- **Contexto:** la ley prohíbe que los datos de las asesoras queden en el almacenamiento, la caché o el autocompletado del navegador, que comparten tres turnos. El cliente nunca debe recibir el documento completo.
+- **Alternativas consideradas:**
+  - *Enmascarar la cuenta mientras se escribe (`type="password"`):* el navegador ofrecería guardarla como contraseña, y la agente necesita verla para confirmarla con la asesora.
+  - *Cifrar lo que se guarda:* la llave quedaría en el mismo navegador.
+  - *No guardar nada fuera de la memoria y cerrar cada salida al navegador.*
+- **Decisión:**
+  - nada en `localStorage`, `sessionStorage` ni cookies; una prueba lo verifica después de digitar y de vencer la sesión. IndexedDB no se usa en ninguna parte del código;
+  - `autocomplete="off"`, sin corrector ni mayúsculas automáticas en documento y cuenta;
   - `fetch` con `cache: 'no-store'` y la API simulada responde `Cache-Control: no-store`, para que ninguna respuesta quede en la caché HTTP;
-  - el documento completo nunca llega del servidor: solo `documento_asesora` enmascarado;
-  - al radicar, el formulario se desmonta y el documento y la cuenta digitados salen de la memoria;
+  - el documento completo nunca llega del servidor: solo `documento_asesora` enmascarado. La API simulada, que tiene los documentos completos para validar el titular, **no entra en el build de producción** (`VITE_API_SIMULADA=false`; se verificó que el build no contiene ningún documento);
+  - al radicar, se vacían el borrador y la mutación (`registro.reset()`), así el documento y la cuenta no siguen en memoria;
   - «Cerrar sesión» borra la caché de consultas y el borrador.
-- **Alternativas descartadas:** enmascarar la cuenta mientras se escribe (`type="password"`): el navegador ofrecería guardarla como contraseña, y la agente necesita verla para confirmarla con la asesora.
-- **Consecuencias:** `autocomplete="off"` no es una garantía absoluta (R-03).
-- **Dónde se ve:** `src/devolucion/CamposAbono.tsx`, `src/api/cliente.ts`.
+- **Por qué:** cada una cierra una salida concreta al navegador; ninguna depende de que la agente recuerde hacer algo.
+- **Consecuencias y trade-offs:** `autocomplete="off"` no es una garantía absoluta (R-03).
+- **Dónde se ve:** `src/devolucion/CamposAbono.tsx`, `src/api/cliente.ts`, `src/main.tsx`, `src/devolucion/FormularioDevolucion.tsx`.
 
 ### D-16 Fechas siempre en hora de Colombia
 - **Tema:** datos
 - **Contexto:** `registrado_en` es un instante UTC; `fecha_entrega` es una fecha civil sin hora; los equipos pueden tener otra zona horaria.
-- **Alternativas consideradas:** *`toLocaleString()` del equipo* (muestra la hora del equipo); *dayjs o date-fns-tz* (otra dependencia); *`Intl.DateTimeFormat` con `timeZone: 'America/Bogota'`* (nativo en los 3 navegadores).
+- **Alternativas consideradas:**
+  - *`toLocaleString()` del equipo:* muestra la hora del equipo.
+  - *dayjs o date-fns-tz:* otra dependencia.
+  - *`Intl.DateTimeFormat` con `timeZone: 'America/Bogota'`:* nativo en los 3 navegadores.
 - **Decisión:** `Intl` con `America/Bogota` para los instantes, y la fecha civil interpretada en UTC para que no se corra de día.
 - **Por qué:** P-1712088 (`2026-11-13T03:20Z`) es el 12 de noviembre a las 22:20 en Colombia; con la zona del equipo podría verse como el 13. Las pruebas corren con `TZ=Asia/Tokyo` para demostrarlo.
+- **Consecuencias y trade-offs:** el formato depende de los datos de idioma del navegador (`es-CO`); por eso las pruebas buscan el texto completo de cada fecha.
 - **Dónde se ve:** `src/dominio/formato.ts`, `vite.config.ts`, `src/pedidos/ConsultaPedidos.test.tsx`.
 
 ### D-17 Reintentos limitados y respetando `Retry-After`
 - **Tema:** operación
 - **Contexto:** al inicio de turno 25 puestos consultan a la vez y la API puede responder `503` con `Retry-After`.
-- **Decisión:** las consultas se reintentan como máximo 2 veces, solo ante 5xx o errores de red, esperando `Retry-After` (o 1 y 2 s). Nunca ante 4xx. Las mutaciones no se reintentan solas: la agente decide y se reusa la misma clave.
-- **Alternativas descartadas:** reintentos infinitos (tormenta sobre una API caída); ningún reintento (la agente ve errores pasajeros).
-- **Dónde se ve:** `src/Proveedores.tsx`.
+- **Alternativas consideradas:**
+  - *Reintentos infinitos:* tormenta sobre una API caída.
+  - *Ningún reintento:* la agente ve errores pasajeros.
+  - *Pocos reintentos, solo en errores temporales, con la espera que pide el servidor.*
+- **Decisión:** las consultas se reintentan como máximo 2 veces, solo ante 5xx o errores de red, esperando `Retry-After` (o 1 y 2 s). Nunca ante 4xx. Las mutaciones no se reintentan solas: la agente decide. Si no llega `Retry-After`, la pantalla no inventa un número de segundos.
+- **Por qué:** protege a la API en el pico del cambio de turno sin castigar a la agente por un error de un segundo.
+- **Consecuencias y trade-offs:** un 503 largo deja a la agente esperando unos segundos antes de ver el error.
+- **Dónde se ve:** `src/Proveedores.tsx`, `src/pedidos/ConsultaPedidos.tsx`.
 
 ### D-18 Catálogo de pantallas sin librería de rutas
 - **Tema:** arquitectura
 - **Contexto:** 2 pantallas hoy y 1 más en la próxima campaña. La guía debe permitir que un junior la agregue sin ayuda.
-- **Alternativas consideradas:** *React Router o TanStack Router:* URLs y botón atrás, pero otra dependencia y, como la sesión vive en memoria, recargar una URL igual pide ingresar de nuevo. *Catálogo propio tipado (`Ruta` + `MENU` + `switch` exhaustivo):* un solo archivo que registrar.
+- **Alternativas consideradas:**
+  - *React Router o TanStack Router:* URLs y botón atrás, pero otra dependencia y, como la sesión vive en memoria, recargar una URL igual pide ingresar de nuevo.
+  - *Catálogo propio tipado (`Ruta` + `MENU` + `switch` exhaustivo):* un solo archivo que registrar.
 - **Decisión:** `src/pantallas.tsx` como única fuente de las pantallas. Si falta un caso, TypeScript no compila.
-- **Consecuencias y trade-offs:** sin URLs ni historial. La navegación guarda ids (`pedidoId`), no objetos. Si se necesitan enlaces profundos, se migra a TanStack Router sin tocar las pantallas.
+- **Por qué:** con 3 pantallas, un archivo con tipos es más simple de explicar a un junior que configurar un router.
+- **Consecuencias y trade-offs:** sin URLs ni historial. La navegación guarda ids (`pedidoId`), no objetos. Si se necesitan enlaces directos, se migra a TanStack Router sin tocar las pantallas.
 - **Dónde se ve:** `src/pantallas.tsx`, `GUIA-EXTENSION.md`.
 
 ### D-19 Textos en un catálogo único
 - **Tema:** mantenibilidad
-- **Alternativas consideradas:** *i18next:* pensado para varios idiomas, y hoy hay uno solo. *Textos dentro de los componentes:* difíciles de revisar y de cambiar.
+- **Contexto:** todo texto visible (también `aria-label` y errores) debe poder revisarse y cambiarse sin buscar en los componentes.
+- **Alternativas consideradas:**
+  - *i18next:* pensado para varios idiomas, y hoy hay uno solo.
+  - *Textos dentro de los componentes:* difíciles de revisar y de cambiar.
 - **Decisión:** `src/textos.ts`, tipado, con los nombres de estados, motivos, bancos y órdenes amarrados a los tipos del contrato (`satisfies Record<…>`): si la API agrega un motivo, no compila hasta darle texto.
-- **Dónde se ve:** `src/textos.ts`.
+- **Por qué:** una sola fuente, sin dependencias, y el compilador avisa si falta un texto.
+- **Consecuencias y trade-offs:** los mensajes de validación viven junto a sus reglas (`MENSAJES_VALIDACION`), porque los usa también la API simulada. Si llega un segundo idioma, se migra a i18next.
+- **Dónde se ve:** `src/textos.ts`, `src/dominio/validacionDevolucion.ts`.
 
 ### D-20 Estrategia de pruebas
 - **Tema:** pruebas
+- **Contexto:** se piden pruebas automáticas con un solo comando, una revisión automática de accesibilidad y una medición de rendimiento de la vista con más registros.
 - **Alternativas consideradas:**
   - *Playwright de punta a punta en los 3 navegadores:* es lo ideal para la compatibilidad, pero descargar los navegadores y escribir los flujos no cabía en 2 horas.
   - *Pruebas unitarias de funciones sueltas:* no prueban lo que ve la agente.
   - *Vitest + Testing Library + la misma API simulada (MSW):* pruebas de componentes que recorren la app como la agente, por rol y etiqueta.
-- **Decisión:** Vitest + Testing Library + MSW + axe-core, todo con `npm test`.
-- **Qué probé (39 pruebas):**
+- **Decisión:** Vitest + Testing Library + MSW + axe-core, todo con `npm test`. Los archivos corren en serie para que las mediciones de tiempo sean estables.
+- **Por qué:** prueban el comportamiento que importa al negocio con la misma API simulada que usa la app.
+- **Consecuencias y trade-offs:** jsdom no pinta: no mide contraste, desplazamiento real ni tareas largas del navegador.
+- **Qué probé (41 pruebas):**
   - consulta: los 6 pedidos de 4.1 como los ve la agente, fila por fila (montos, estado, hora de registro en Colombia con el equipo en Tokio, fecha de entrega, «Sin ruta»), búsqueda por código y nombre, vacío, carga, 503 con reintento, error genérico y axe;
   - búsquedas concurrentes: una respuesta tardía no reemplaza la lista (el incidente), y una sola petición por búsqueda;
-  - formulario: cabecera con el documento enmascarado, ayudas de venta no seleccionables, radicación correcta, errores por campo con foco en el resumen, `422` con los datos del incidente, `409` fuera de los 8 días, errores `400` de la API mostrados en su campo, sesión vencida con la misma agente (conserva y no usa almacenamiento) y con otra agente (descarta), idempotencia después de un 503 con doble clic, `autocomplete="off"` y axe con y sin errores;
-  - rendimiento: primeros pedidos en menos de 2 s con 50.000 (unos 360 ms), lista con 50.000 cargados en menos de 200 ms (unos 14 ms y 25 filas en el DOM), API simulada ordenando y buscando en menos de 200 ms (mejor de 3 intentos), y recorrido de las 250 páginas por cursor sin repetidos y en orden.
+  - formulario: cabecera con el documento enmascarado, ayudas de venta no seleccionables, radicación correcta, errores por campo con foco en el resumen, `422` con los datos del incidente, `409` fuera de los 8 días, errores `400` de la API mostrados en su campo, sesión vencida con la misma agente (conserva, devuelve el foco y no usa almacenamiento ni cookies), con otra agente (descarta y vuelve a la consulta) y por inactividad, idempotencia con reenvío idéntico y con cuenta corregida, `autocomplete="off"` y axe con y sin errores;
+  - configuración: la campaña se lee del ambiente y la app falla con un mensaje claro si falta;
+  - rendimiento: primeros pedidos en menos de 2 s con 50.000 (unos 360 ms), lista con 50.000 cargados en menos de 200 ms (unos 14 ms y 25 filas en el DOM), API simulada ordenando y buscando en menos de 200 ms (unos 35 a 45 ms), y recorrido de las 250 páginas por cursor sin repetidos y en orden.
+- **Qué probé a mano:** el flujo completo (búsqueda, devolución radicada y rechazo por titular) en Chrome, Edge y Firefox.
 - **Qué no probé y por qué:**
-  - Chrome, Edge y Firefox reales: no hay pruebas en navegador (ver «Si tuviera más tiempo»);
+  - pruebas automáticas en navegadores reales (Playwright): no cabía en el tiempo;
   - contraste en el navegador real: axe en jsdom no lo calcula; se verificó con la fórmula de WCAG sobre los colores del CSS (D-22);
-  - tareas largas en el navegador real, con la CPU 4× más lenta;
+  - tareas largas al desplazarse en el navegador real, con la CPU 4× más lenta;
+  - zoom de texto al 200 % y espaciado de texto (WCAG 1.4.4 y 1.4.12) sobre la tabla virtual (R-16);
   - lector de pantalla real (NVDA);
   - la API real (no existe).
-- **Dónde se ve:** `src/**/*.test.tsx`, `src/pruebas/`.
+- **Dónde se ve:** `src/**/*.test.ts*`, `src/pruebas/`.
 
 ### D-21 Datos sintéticos deterministas
 - **Tema:** datos, pruebas
-- **Decisión:** los 6 pedidos de 4.1 más 49.994 generados con una semilla fija; las rutas por municipio siguen la programación de C-17.
-- **Alternativas descartadas:** datos aleatorios en cada arranque (pruebas inestables); un JSON de 45 MB en el repo (pesado y difícil de revisar).
-- **Dónde se ve:** `src/mocks/datos.ts`.
+- **Contexto:** la API simulada debe servir 50.000 pedidos, y las pruebas deben dar siempre el mismo resultado.
+- **Alternativas consideradas:**
+  - *Datos aleatorios en cada arranque:* pruebas inestables.
+  - *Un JSON de 45 MB en el repo:* pesado y difícil de revisar.
+  - *Generador con semilla fija.*
+- **Decisión:** los 6 pedidos de 4.1 más 49.994 generados con una semilla fija; las rutas por municipio siguen la programación de C-17. En el navegador la simulación responde con 250 ms de latencia y admite `?escenario=no-disponible` para ver el 503.
+- **Por qué:** mismos datos en cada ejecución, sin archivos pesados, y con los casos del enunciado exactos.
+- **Consecuencias y trade-offs:** los nombres generados se repiten mucho; no sirven para probar el buscador con nombres reales.
+- **Dónde se ve:** `src/mocks/datos.ts`, `src/mocks/navegador.ts`.
 
 ### D-22 CSS propio con variables, sin librería de componentes
 - **Tema:** diseño
 - **Contexto:** no hay sistema de diseño dado y no se pide alta fidelidad.
-- **Alternativas consideradas:** *MUI o Fluent UI* (accesibles, pero pesados para 4 GB y 20 Mbps); *Tailwind* (otro paso de build); *CSS plano con variables de color*.
+- **Alternativas consideradas:**
+  - *MUI o Fluent UI:* accesibles, pero pesados para equipos de 4 GB y un canal de 20 Mbps.
+  - *Tailwind:* otro paso de build.
+  - *CSS plano con variables de color.*
 - **Decisión:** un solo `estilos.css` con variables de color de contraste AA, foco visible de 3 px en color oscuro y casillas de 24 × 24 px (WCAG 2.5.8); la tabla cabe en 1366 × 768.
+- **Por qué:** cero dependencias y un archivo pequeño para 2 pantallas.
 - **Verificación del contraste (calculada con la fórmula de WCAG, porque axe en jsdom no la mide):** texto secundario 7,9:1, color primario 6,7:1, error 5,7:1 y foco 16:1. El foco era naranja (2,05:1, por debajo del 3:1 que pide 1.4.11) y se cambió.
+- **Consecuencias y trade-offs:** con muchas pantallas, un solo archivo crece desordenado; el siguiente paso sería CSS por componente (CSS Modules).
 - **Dónde se ve:** `src/estilos.css`.
 
 ### D-23 Lo que decidí no hacer
 - **Tema:** proceso
-- No hice back real, SSO real, despliegue, más endpoints ni más pantallas (el enunciado lo excluye).
-- No guardo el borrador en ningún almacenamiento, aunque sería «más cómodo» (D-09).
-- No comparo en el front los últimos 4 dígitos del documento con el enmascarado: es una regla del back (`422`). El front muestra el enmascarado para que la agente lo confirme con la asesora.
-- No calculo la ventana de 8 días en el front (D-13).
-- No uso `placeholderData` en la búsqueda (D-04).
-- No agregué Playwright, router ni i18next (D-18, D-19, D-20).
+- **Contexto:** con 2 horas había que elegir qué no construir, y el enunciado excluye back real, despliegue, SSO y pantallas extra.
+- **Alternativas consideradas:** construir más funciones a medias, o menos funciones completas y documentadas.
+- **Decisión:**
+  - No hice back real, SSO real, despliegue, más endpoints ni más pantallas.
+  - No guardo el borrador en ningún almacenamiento, aunque sería «más cómodo» (D-09).
+  - No comparo en el front los últimos 4 dígitos del documento con el enmascarado: es una regla del back (`422`). El front muestra el enmascarado para que la agente lo confirme con la asesora.
+  - No calculo la ventana de 8 días en el front (D-13).
+  - No uso `placeholderData` en la búsqueda (D-04).
+  - No agregué Playwright, router ni i18next (D-18, D-19, D-20).
+- **Por qué:** menos funciones, pero completas, probadas y explicadas.
+- **Consecuencias y trade-offs:** quedan pendientes en «Si tuviera más tiempo».
+- **Dónde se ve:** este documento.
 
 ### D-24 Proceso: commits pequeños y uso de IA
 - **Tema:** proceso
-- **Decisión:** un commit por paso con el formato `tipo(ámbito): resultado`, para que la historia cuente el orden: base → API → simulación → sesión → consulta → formulario → rendimiento → documentos.
-- Usé un asistente de IA para acelerar la escritura. Las decisiones, los supuestos y el análisis del incidente los revisé y los puedo defender.
+- **Contexto:** el enunciado revisa la historia de commits y permite usar IA.
+- **Alternativas consideradas:**
+  - *Un commit por parte:* simple, pero no deja ver el orden ni separar los arreglos.
+  - *Un commit por paso con el formato `tipo(ámbito): resultado`.*
+- **Decisión:** la segunda. La historia cuenta el orden: base → API → simulación → sesión → consulta → formulario → rendimiento → documentos → arreglos de la revisión.
+- **Por qué:** cada commit se puede revisar y revertir solo.
+- **Consecuencias y trade-offs:** trabajé por bloques y al cerrar cada uno separé los cambios por tema, por eso algunos commits tienen la misma hora. Usé un asistente de IA para acelerar la escritura y para una revisión independiente. Las decisiones, los supuestos y el análisis del incidente los revisé y los puedo defender.
+- **Dónde se ve:** `git log`.
 
 ### D-25 Código en español, con los nombres del contrato y del negocio
 - **Tema:** mantenibilidad
@@ -303,13 +374,14 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 - **Pruebas en navegadores reales (Playwright en Chrome, Edge y Firefox):** el tiempo de descarga e instalación no cabía. La compatibilidad se cuidó usando solo APIs estándar con soporte en los 3 (`Intl`, `inert`, `crypto.randomUUID`, `AbortController`).
 - **Medición de tareas largas en el navegador real:** se midió en jsdom; falta el panel de rendimiento de Edge con CPU reducida (R-11).
 - **`maxPages` para limitar la memoria al recorrer los 50.000** (R-02).
-- **Aviso previo antes de que venza la sesión:** el vencimiento lo decide el servidor (D-10).
+- **Aviso previo antes de que venza la sesión:** hoy la pantalla se oculta a los 10 min sin peticiones, sin aviso un minuto antes (D-10).
 
 ## Si tuviera más tiempo
 
 1. Playwright con `@axe-core/playwright` en Chrome, Edge y Firefox, a 1366 × 768: flujo completo, contraste y medición de tareas largas con `PerformanceObserver('longtask')`.
-2. `maxPages` en la lista y una prueba de memoria al recorrer las 250 páginas.
-3. Pruebas de contrato contra el OpenAPI del equipo de la API.
-4. Aviso de cortesía «su sesión vencerá en 1 minuto», sin decidir el vencimiento en el cliente.
-5. Pedirle a la API el campo `devolvible_hasta` y `Content-Encoding: gzip` (R-01, R-08).
-6. Bandera de configuración para encender la API simulada solo en desarrollo.
+2. Tabla virtual que resista zoom de texto y espaciado (WCAG 1.4.4 y 1.4.12): encabezado `sticky` dentro del contenedor que hace scroll, alto mínimo y `measureElement` (R-16).
+3. `maxPages` en la lista y una prueba de memoria al recorrer las 250 páginas (R-02).
+4. Pruebas de contrato contra el OpenAPI del equipo de la API (R-06).
+5. Aviso de cortesía «su sesión vencerá en 1 minuto».
+6. Pedirle a la API el campo `devolvible_hasta`, `Content-Encoding: gzip` y confirmar si el buscador debe distinguir la ñ (R-01, R-08, R-17).
+7. Limpiezas menores: errores `400` con un campo desconocido en un mensaje general; renombrar el componente `SolicitudDevolucion` para que no choque con el tipo del contrato; quitar los `export` que nadie usa; tipos del borrador con `Banco | ''` en lugar de conversiones con `as`.

@@ -28,7 +28,7 @@ Para ingresar, escriba un código de agente con el formato `AG-NNN`, por ejemplo
 
 ## Configuración
 
-La campaña que consulta la app sale de la variable `VITE_CAMPANA`, en `.env.development`, `.env.production` y `.env.test`. Para cambiar de campaña se cambia ese valor; no se toca el código. Si falta o no tiene el formato `C-NN`, la app no arranca y dice el motivo. Estos archivos no tienen secretos; los valores locales van en `.env.local`, que no se sube al repo.
+La campaña que consulta la app sale de la variable `VITE_CAMPANA`, en `.env.development`, `.env.production` y `.env.test`. Para cambiar de campaña se cambia ese valor; no se toca el código. Si falta o no tiene el formato `C-NN`, la app no arranca y dice el motivo. `VITE_API_SIMULADA` enciende la API simulada: `true` en desarrollo y pruebas, `false` en producción, para que sus datos no lleguen al build. Estos archivos no tienen secretos; los valores locales van en `.env.local`, que no se sube al repo.
 
 ## Estructura
 

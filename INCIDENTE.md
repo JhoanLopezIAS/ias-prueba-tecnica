@@ -27,7 +27,7 @@ AS-50211 (Luz Dary Ospina Gómez) llamó por un perfume Brisa defectuoso del ped
 
 | # | Hipótesis (de quién) | Evidencia | Veredicto |
 |---|---|---|---|
-| H1 | La caché del proxy sirvió una lista vieja (infraestructura) | `proxy INFO cache de /api/v1/pedidos* deshabilitada desde 2026-10-01`, y todas las respuestas del día dicen `cache=MISS` | **Descartada** |
+| H1 | La caché del proxy sirvió una lista vieja (infraestructura) | `proxy INFO cache de /api/v1/pedidos* deshabilitada desde 2026-10-01`, y todos los GET del día dicen `cache=MISS` | **Descartada** |
 | H2 | La búsqueda de la API devuelve pedidos de otra asesora (desarrollo) | Cada respuesta corresponde a su `q`: `q=AS-50211` devolvió 1 resultado (P-1708812) a las 10:14:04.470. La consulta del 18 de noviembre devuelve 2 porque P-1714456 se registró el 17 a las 20:15 (01:15 UTC del 18), después de la llamada. La búsqueda de web-07 (`AS-48790` → P-1711530) también fue correcta | **Descartada** |
 | H3 | La agente eligió mal la fila (supervisor) | Es cierto que hizo clic en la fila 2, P-1709377. Pero la lista que tenía en pantalla no era la de `AS-50211`: era la de `AS-502` | **Parcial**: es la consecuencia, no la causa |
 | H4 | «La lista solo mostraba pedidos de AS-50211» (agente) | El campo decía `AS-50211` (DEBUG 10:14:06.002), pero la última lista pintada fue la de req 14-203, con 128 filas | **Explicada**: lo que vio arriba no correspondía con la lista |
