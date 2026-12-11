@@ -9,9 +9,13 @@ function clienteDePrueba(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
 }
 
-export function renderizar(elemento: ReactElement = <App />) {
+export function renderizar(elemento: ReactElement = <App />, opciones: { inactividadMs?: number } = {}) {
   const usuario = userEvent.setup()
-  const resultado = render(<Proveedores cliente={clienteDePrueba()}>{elemento}</Proveedores>)
+  const resultado = render(
+    <Proveedores cliente={clienteDePrueba()} inactividadMs={opciones.inactividadMs}>
+      {elemento}
+    </Proveedores>,
+  )
   return { usuario, ...resultado }
 }
 

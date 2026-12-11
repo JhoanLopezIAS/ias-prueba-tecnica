@@ -29,7 +29,43 @@ function escucharSesionVencida(cliente: QueryClient, alVencer: () => void): () =
   }
 }
 
-export function ProveedorSesion({ children }: Readonly<{ children: ReactNode }>) {
+export const INACTIVIDAD_SESION_MS = 10 * 60 * 1000
+
+function escucharActividad(cliente: QueryClient, alHaberActividad: () => void): () => void {
+  const quitarConsultas = cliente.getQueryCache().subscribe((evento) => {
+    if (evento.type === 'updated' && evento.action.type === 'fetch') alHaberActividad()
+  })
+  const quitarMutaciones = cliente.getMutationCache().subscribe((evento) => {
+    if (evento.type === 'updated' && evento.action.type === 'pending') alHaberActividad()
+  })
+  return () => {
+    quitarConsultas()
+    quitarMutaciones()
+  }
+}
+
+// El servidor decide el vencimiento (401); este temporizador solo evita que la pantalla quede abierta sin límite.
+function useVencerPorInactividad(cliente: QueryClient, activa: boolean, inactividadMs: number, vencer: () => void) {
+  useEffect(() => {
+    if (!activa) return
+    let temporizador = setTimeout(vencer, inactividadMs)
+    const quitar = escucharActividad(cliente, () => {
+      clearTimeout(temporizador)
+      temporizador = setTimeout(vencer, inactividadMs)
+    })
+    return () => {
+      clearTimeout(temporizador)
+      quitar()
+    }
+  }, [cliente, activa, inactividadMs, vencer])
+}
+
+interface PropsProveedorSesion {
+  children: ReactNode
+  inactividadMs?: number
+}
+
+export function ProveedorSesion({ children, inactividadMs = INACTIVIDAD_SESION_MS }: Readonly<PropsProveedorSesion>) {
   const cliente = useQueryClient()
   const [agente, setAgente] = useState<string | null>(null)
   const [token, setToken] = useState<string | null>(null)
@@ -40,7 +76,9 @@ export function ProveedorSesion({ children }: Readonly<{ children: ReactNode }>)
     setGeneracion((g) => g + 1)
   }, [cliente])
 
-  useEffect(() => escucharSesionVencida(cliente, () => setToken(null)), [cliente])
+  const vencer = useCallback(() => setToken(null), [])
+  useEffect(() => escucharSesionVencida(cliente, vencer), [cliente, vencer])
+  useVencerPorInactividad(cliente, token !== null, inactividadMs, vencer)
 
   const ingresar = useCallback(
     (nuevoAgente: string) => {

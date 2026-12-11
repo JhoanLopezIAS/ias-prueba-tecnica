@@ -25,11 +25,17 @@ export function crearClienteConsultas(): QueryClient {
   })
 }
 
-export function Proveedores({ children, cliente }: Readonly<{ children: ReactNode; cliente?: QueryClient }>) {
+interface Props {
+  children: ReactNode
+  cliente?: QueryClient
+  inactividadMs?: number
+}
+
+export function Proveedores({ children, cliente, inactividadMs }: Readonly<Props>) {
   const [clientePorDefecto] = useState(crearClienteConsultas)
   return (
     <QueryClientProvider client={cliente ?? clientePorDefecto}>
-      <ProveedorSesion>{children}</ProveedorSesion>
+      <ProveedorSesion inactividadMs={inactividadMs}>{children}</ProveedorSesion>
     </QueryClientProvider>
   )
 }

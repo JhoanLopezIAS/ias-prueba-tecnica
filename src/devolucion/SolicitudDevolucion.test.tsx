@@ -124,6 +124,17 @@ describe('Solicitud de devolución', () => {
     expect(await screen.findByText(/radicada/)).toBeInTheDocument()
   })
 
+  it('pide volver a ingresar y oculta el formulario si pasa el tiempo de inactividad sin peticiones', async () => {
+    const { usuario } = renderizar(undefined, { inactividadMs: 1500 })
+    await abrirDevolucion(usuario, 'P-1708812', 'Luz Dary Ospina Gómez')
+    await usuario.type(screen.getByLabelText('Número de cuenta'), '00412387650')
+
+    expect(await screen.findByRole('alertdialog', {}, { timeout: 3000 })).toBeInTheDocument()
+    await usuario.type(screen.getByRole('textbox', { name: 'Código de agente' }), 'AG-112')
+    await usuario.click(screen.getByRole('button', { name: 'Ingresar' }))
+    expect(screen.getByLabelText('Número de cuenta')).toHaveValue('00412387650')
+  })
+
   it('descarta el borrador si ingresa otra agente (cambio de turno en el mismo puesto)', async () => {
     const { usuario } = renderizar()
     await abrirDevolucion(usuario, 'P-1708812', 'Luz Dary Ospina Gómez')
