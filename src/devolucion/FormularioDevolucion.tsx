@@ -3,7 +3,7 @@ import type { DevolucionRadicada } from '../api/contrato'
 import type { PedidoDetalle } from '../api/contrato'
 import { ErrorApi } from '../api/cliente'
 import { borradorVacio, construirSolicitud, type BorradorDevolucion, type BorradorLinea } from '../dominio/borradorDevolucion'
-import { ID_CAMPO, erroresPorControl } from './camposFormulario'
+import { ID_CAMPO, erroresPorControl, esCampoDelFormulario } from './camposFormulario'
 import { MAXIMO_OBSERVACION, validarSolicitud } from '../dominio/validacionDevolucion'
 import { formatearPesos } from '../dominio/formato'
 import { TEXTOS } from '../textos'
@@ -30,7 +30,8 @@ function mensajeGeneral(error: unknown): string | null {
   if (error.codigo === 'NO_DEVOLVIBLE') return T.noDevolvible
   if (error.status === 404) return T.noEncontrado
   if (error.status === 503) return T.noDisponible
-  if (error.status === 400 || error.status === 401 || error.codigo === 'TITULAR_NO_COINCIDE') return null
+  if (error.status === 400 && error.errores.some((e) => esCampoDelFormulario(e.campo))) return null
+  if (error.status === 401 || error.codigo === 'TITULAR_NO_COINCIDE') return null
   return T.errorInesperado
 }
 
@@ -70,10 +71,10 @@ export function FormularioDevolucion({ pedido, onVolver }: Readonly<Props>) {
     evento.preventDefault()
     if (registro.isPending) return
     const solicitud = construirSolicitud(borrador)
-    const encontrados = validarSolicitud(solicitud, pedido.lineas)
-    if (encontrados.length > 0) return mostrarErrores(erroresPorControl(encontrados, solicitud))
+    const validacion = validarSolicitud(solicitud, pedido.lineas)
+    if (!validacion.valida) return mostrarErrores(erroresPorControl(validacion.errores, solicitud))
     setErrores({})
-    registro.mutate(solicitud, {
+    registro.mutate(validacion.solicitud, {
       // Se limpian el borrador y la mutación para que el documento y la cuenta no sigan en memoria.
       onSuccess: (resultado) => {
         setBorrador(borradorVacio(pedido.lineas))
@@ -85,7 +86,7 @@ export function FormularioDevolucion({ pedido, onVolver }: Readonly<Props>) {
           error instanceof ErrorApi && error.errores.length > 0
             ? erroresPorControl(error.errores, solicitud)
             : erroresDelServidor(error)
-        if (delServidor) mostrarErrores(delServidor)
+        if (delServidor && Object.keys(delServidor).length > 0) mostrarErrores(delServidor)
       },
     })
   }

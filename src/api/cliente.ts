@@ -35,7 +35,7 @@ function leerRetryAfter(respuesta: Response): number | null {
   return Number.isNaN(segundos) ? null : segundos
 }
 
-export interface OpcionesPeticion {
+interface OpcionesPeticion {
   token: string
   metodo?: 'GET' | 'POST'
   cuerpo?: unknown

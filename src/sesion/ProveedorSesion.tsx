@@ -29,7 +29,7 @@ function escucharSesionVencida(cliente: QueryClient, alVencer: () => void): () =
   }
 }
 
-export const INACTIVIDAD_SESION_MS = 10 * 60 * 1000
+const INACTIVIDAD_SESION_MS = 10 * 60 * 1000
 
 function escucharActividad(cliente: QueryClient, alHaberActividad: () => void): () => void {
   const quitarConsultas = cliente.getQueryCache().subscribe((evento) => {

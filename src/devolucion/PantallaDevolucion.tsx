@@ -56,7 +56,7 @@ function Contenido({ pedidoId, onVolver }: Readonly<Props>) {
   )
 }
 
-export function SolicitudDevolucion({ pedidoId, onVolver }: Readonly<Props>) {
+export function PantallaDevolucion({ pedidoId, onVolver }: Readonly<Props>) {
   return (
     <section aria-labelledby="dev-titulo">
       <p>

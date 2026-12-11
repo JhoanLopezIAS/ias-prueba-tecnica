@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export const ESPERA_BUSQUEDA_MS = 300
+const ESPERA_BUSQUEDA_MS = 300
 
 export function useValorDiferido<T>(valor: T, esperaMs = ESPERA_BUSQUEDA_MS): T {
   const [diferido, setDiferido] = useState(valor)

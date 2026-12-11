@@ -1,4 +1,8 @@
-import type { ErrorDeCampo, SolicitudDevolucion } from '../api/contrato'
+import type { ErrorDeCampo } from '../api/contrato'
+
+interface ConLineas {
+  lineas: { producto: string }[]
+}
 
 export const ID_CAMPO = {
   lineas: 'dev-lineas',
@@ -25,16 +29,24 @@ const CAMPOS_ABONO: Record<string, string> = {
 
 const CAMPO_DE_LINEA = /^lineas\[(\d+)\]\.(cantidad|motivo|producto)$/
 
+export function esCampoDelFormulario(campo: string): boolean {
+  return CAMPO_DE_LINEA.test(campo) || campo in CAMPOS_ABONO
+}
+
 // Traduce la ruta del campo que usa el contrato («lineas[0].cantidad») al id del control en pantalla.
-export function idDeCampo(campo: string, solicitud: SolicitudDevolucion): string {
+function idDeCampo(campo: string, solicitud: ConLineas): string | null {
   const deLinea = CAMPO_DE_LINEA.exec(campo)
-  if (!deLinea) return CAMPOS_ABONO[campo] ?? ID_CAMPO.lineas
+  if (!deLinea) return CAMPOS_ABONO[campo] ?? null
   const producto = solicitud.lineas[Number(deLinea[1])]?.producto ?? ''
   if (deLinea[2] === 'cantidad') return ID_CAMPO.cantidad(producto)
   if (deLinea[2] === 'motivo') return ID_CAMPO.motivo(producto)
   return ID_CAMPO.linea(producto)
 }
 
-export function erroresPorControl(errores: ErrorDeCampo[], solicitud: SolicitudDevolucion): Record<string, string> {
-  return Object.fromEntries(errores.map((error) => [idDeCampo(error.campo, solicitud), error.mensaje]))
+export function erroresPorControl(errores: ErrorDeCampo[], solicitud: ConLineas): Record<string, string> {
+  const conControl = errores.flatMap((error) => {
+    const id = idDeCampo(error.campo, solicitud)
+    return id === null ? [] : [[id, error.mensaje] as const]
+  })
+  return Object.fromEntries(conControl)
 }

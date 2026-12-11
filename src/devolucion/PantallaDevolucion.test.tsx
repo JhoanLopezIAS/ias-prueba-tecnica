@@ -105,6 +105,21 @@ describe('Solicitud de devolución', () => {
     await waitFor(() => expect(screen.getByLabelText('Número de cuenta')).toHaveAccessibleDescription('La cuenta no existe en el banco.'))
   })
 
+  it('muestra un mensaje general si la API señala un campo que no está en el formulario', async () => {
+    servidorApi.use(
+      http.post('/api/v1/pedidos/:id/devoluciones', () =>
+        HttpResponse.json({ errores: [{ campo: 'Idempotency-Key', mensaje: 'Obligatoria' }] }, { status: 400 }),
+      ),
+    )
+    const { usuario } = renderizar()
+    await abrirDevolucion(usuario, 'P-1708812', 'Luz Dary Ospina Gómez')
+    await llenarPerfumeDefectuoso(usuario, '43874521', '00412387650')
+    await usuario.click(screen.getByRole('button', { name: 'Registrar devolución' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo registrar la devolución')
+    expect(screen.queryByText('Obligatoria')).not.toBeInTheDocument()
+  })
+
   it('conserva lo digitado si la sesión vence y la misma agente vuelve a ingresar, sin guardarlo en el navegador', async () => {
     const { usuario } = renderizar()
     await abrirDevolucion(usuario, 'P-1708812', 'Luz Dary Ospina Gómez')

@@ -2,7 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { listarPedidos, type FiltroPedidos } from '../api/pedidos'
 import { useToken } from '../sesion/ProveedorSesion'
 
-export const CLAVE_PEDIDOS = 'pedidos'
+const CLAVE_PEDIDOS = 'pedidos'
 
 export function usePedidos(filtro: FiltroPedidos) {
   const token = useToken()

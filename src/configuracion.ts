@@ -1,6 +1,6 @@
 const FORMATO_CAMPANA = /^C-\d{1,2}$/
 
-export interface Configuracion {
+interface Configuracion {
   campana: string
 }
 

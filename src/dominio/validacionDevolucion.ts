@@ -1,13 +1,13 @@
-import type { ErrorDeCampo, LineaPedido, SolicitudDevolucion } from '../api/contrato'
+import type { Banco, ErrorDeCampo, LineaPedido, Motivo, SolicitudDevolucion, TipoCuenta, TipoDocumento } from '../api/contrato'
 import { BANCOS, MOTIVOS, TIPOS_CUENTA, TIPOS_DOCUMENTO } from '../api/contrato'
 
-export const MAXIMO_LINEAS_DEVOLUCION = 10
+const MAXIMO_LINEAS_DEVOLUCION = 10
 export const MAXIMO_OBSERVACION = 300
 
 const DIGITOS_DOCUMENTO = { CC: { min: 6, max: 10 }, CE: { min: 6, max: 12 } } as const
 const DIGITOS_CUENTA = { min: 6, max: 17 }
 
-export const MENSAJES_VALIDACION = {
+const MENSAJES_VALIDACION = {
   sinLineas: 'Elija al menos un producto para devolver.',
   demasiadasLineas: `Puede devolver hasta ${MAXIMO_LINEAS_DEVOLUCION} productos por solicitud.`,
   noDevolvible: 'Este producto no se puede devolver.',
@@ -29,7 +29,7 @@ function incluido<T extends string>(opciones: readonly T[], valor: string): bool
   return (opciones as readonly string[]).includes(valor)
 }
 
-function validarLineas(solicitud: SolicitudDevolucion, lineasPedido: LineaPedido[]): ErrorDeCampo[] {
+function validarLineas(solicitud: SolicitudPorValidar, lineasPedido: LineaPedido[]): ErrorDeCampo[] {
   if (solicitud.lineas.length === 0) return [{ campo: 'lineas', mensaje: MENSAJES_VALIDACION.sinLineas }]
   if (solicitud.lineas.length > MAXIMO_LINEAS_DEVOLUCION) {
     return [{ campo: 'lineas', mensaje: MENSAJES_VALIDACION.demasiadasLineas }]
@@ -47,7 +47,7 @@ function validarLineas(solicitud: SolicitudDevolucion, lineasPedido: LineaPedido
   })
 }
 
-function validarAbono(solicitud: SolicitudDevolucion): ErrorDeCampo[] {
+function validarAbono(solicitud: SolicitudPorValidar): ErrorDeCampo[] {
   const { abono } = solicitud
   const errores: ErrorDeCampo[] = []
   if (incluido(TIPOS_DOCUMENTO, abono.tipo_documento)) {
@@ -68,7 +68,34 @@ function validarAbono(solicitud: SolicitudDevolucion): ErrorDeCampo[] {
   return errores
 }
 
-export function validarSolicitud(solicitud: SolicitudDevolucion, lineasPedido: LineaPedido[]): ErrorDeCampo[] {
+export interface SolicitudPorValidar {
+  lineas: { producto: string; cantidad: number; motivo: Motivo | '' }[]
+  abono: {
+    tipo_documento: TipoDocumento
+    numero_documento: string
+    banco: Banco | ''
+    tipo_cuenta: TipoCuenta | ''
+    numero_cuenta: string
+  }
+  observacion?: string
+}
+
+export type ResultadoValidacion =
+  | { valida: true; solicitud: SolicitudDevolucion }
+  | { valida: false; errores: ErrorDeCampo[] }
+
+function estaCompleta(solicitud: SolicitudPorValidar): solicitud is SolicitudDevolucion {
+  const { banco, tipo_cuenta } = solicitud.abono
+  return banco !== '' && tipo_cuenta !== '' && solicitud.lineas.every((linea) => linea.motivo !== '')
+}
+
+export function validarSolicitud(solicitud: SolicitudPorValidar, lineasPedido: LineaPedido[]): ResultadoValidacion {
+  const errores = erroresDeFormato(solicitud, lineasPedido)
+  if (errores.length === 0 && estaCompleta(solicitud)) return { valida: true, solicitud }
+  return { valida: false, errores }
+}
+
+function erroresDeFormato(solicitud: SolicitudPorValidar, lineasPedido: LineaPedido[]): ErrorDeCampo[] {
   const errores = [...validarLineas(solicitud, lineasPedido), ...validarAbono(solicitud)]
   if ((solicitud.observacion ?? '').length > MAXIMO_OBSERVACION) {
     errores.push({ campo: 'observacion', mensaje: MENSAJES_VALIDACION.observacion })

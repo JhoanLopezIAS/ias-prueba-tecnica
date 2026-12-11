@@ -1,8 +1,8 @@
 import { http, HttpResponse, delay } from 'msw'
-import type { LineaPedido, Orden, PedidoDetalle, PedidoResumen, SolicitudDevolucion } from '../api/contrato'
+import type { LineaPedido, Orden, PedidoDetalle, PedidoResumen } from '../api/contrato'
 import { ORDENES, TAMANO_MAXIMO_PAGINA } from '../api/contrato'
 import { URL_BASE_API } from '../api/cliente'
-import { validarSolicitud } from '../dominio/validacionDevolucion'
+import { validarSolicitud, type SolicitudPorValidar } from '../dominio/validacionDevolucion'
 import {
   CAMPANA_SIMULADA,
   DOCUMENTOS_EJEMPLO,
@@ -13,7 +13,7 @@ import {
   lineasGeneradas,
 } from './datos'
 
-export const INACTIVIDAD_MAXIMA_MS = 10 * 60 * 1000
+const INACTIVIDAD_MAXIMA_MS = 10 * 60 * 1000
 const DIAS_PARA_DEVOLVER = 8
 const MS_POR_DIA = 86400000
 
@@ -158,10 +158,11 @@ function puedeDevolverse(pedido: PedidoResumen): boolean {
   return dias <= DIAS_PARA_DEVOLVER
 }
 
-function radicar(pedido: PedidoResumen, solicitud: SolicitudDevolucion): { status: number; cuerpo: unknown } {
+function radicar(pedido: PedidoResumen, recibida: SolicitudPorValidar): { status: number; cuerpo: unknown } {
   const lineas = lineasDe(pedido)
-  const errores = validarSolicitud(solicitud, lineas)
-  if (errores.length > 0) return { status: 400, cuerpo: { errores } }
+  const validacion = validarSolicitud(recibida, lineas)
+  if (!validacion.valida) return { status: 400, cuerpo: { errores: validacion.errores } }
+  const { solicitud } = validacion
   if (!puedeDevolverse(pedido)) return { status: 409, cuerpo: { codigo: 'NO_DEVOLVIBLE' } }
   const titular = documentoDe(pedido.asesora)
   const { abono } = solicitud
@@ -215,7 +216,7 @@ export const manejadores = [
     if (previa) return responder(previa.cuerpo, previa.status)
     const pedido = buscarPedido(String(params.id))
     if (!pedido) return responder({}, 404)
-    const resultado = radicar(pedido, (await request.json()) as SolicitudDevolucion)
+    const resultado = radicar(pedido, (await request.json()) as SolicitudPorValidar)
     estado.idempotencia.set(clave, resultado)
     return responder(resultado.cuerpo, resultado.status)
   }),

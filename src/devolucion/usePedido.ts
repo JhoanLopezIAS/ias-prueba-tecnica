@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { obtenerPedido } from '../api/pedidos'
 import { useToken } from '../sesion/ProveedorSesion'
 
-export const CLAVE_PEDIDO = 'pedido'
+const CLAVE_PEDIDO = 'pedido'
 
 export function usePedido(pedidoId: string) {
   const token = useToken()

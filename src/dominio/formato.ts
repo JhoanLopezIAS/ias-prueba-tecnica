@@ -1,4 +1,4 @@
-export const ZONA_HORARIA_COLOMBIA = 'America/Bogota'
+const ZONA_HORARIA_COLOMBIA = 'America/Bogota'
 const LOCALE = 'es-CO'
 
 const formatoPesos = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })

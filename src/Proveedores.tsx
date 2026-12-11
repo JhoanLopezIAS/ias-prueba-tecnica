@@ -16,7 +16,7 @@ function esperaReintento(intento: number, error: unknown): number {
   return ESPERA_REINTENTO_MS * 2 ** intento
 }
 
-export function crearClienteConsultas(): QueryClient {
+function crearClienteConsultas(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: { retry: debeReintentar, retryDelay: esperaReintento, refetchOnWindowFocus: false },

@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { ConsultaPedidos } from './pedidos/ConsultaPedidos'
-import { SolicitudDevolucion } from './devolucion/SolicitudDevolucion'
+import { PantallaDevolucion } from './devolucion/PantallaDevolucion'
 import { TEXTOS } from './textos'
 
 export type Ruta = { pantalla: 'consulta-pedidos' } | { pantalla: 'solicitud-devolucion'; pedidoId: string }
 
-export type Navegar = (ruta: Ruta) => void
+type Navegar = (ruta: Ruta) => void
 
-export interface EntradaMenu {
+interface EntradaMenu {
   ruta: Ruta
   titulo: string
 }
@@ -23,7 +23,7 @@ export function renderizarPantalla(ruta: Ruta, navegar: Navegar): ReactNode {
         />
       )
     case 'solicitud-devolucion':
-      return <SolicitudDevolucion pedidoId={ruta.pedidoId} onVolver={() => navegar({ pantalla: 'consulta-pedidos' })} />
+      return <PantallaDevolucion pedidoId={ruta.pedidoId} onVolver={() => navegar({ pantalla: 'consulta-pedidos' })} />
     default:
       return pantallaSinRegistrar(ruta)
   }

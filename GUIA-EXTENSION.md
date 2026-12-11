@@ -67,7 +67,7 @@ Pon los datos de ejemplo en `src/mocks/datos.ts`.
 
 Copia el patrón de `src/pedidos/usePedidos.ts`:
 
-- la clave de la consulta es una **constante** (`export const CLAVE_DEVOLUCIONES = 'devoluciones'`) y lleva todos los filtros;
+- la clave de la consulta es una **constante** (`const CLAVE_DEVOLUCIONES = 'devoluciones'`) y lleva todos los filtros;
 - pasa `signal` a la API para cancelar las peticiones viejas;
 - usa `enabled: token !== ''`;
 - **no** uses `placeholderData`: mostraría datos de otra búsqueda (ver INCIDENTE.md).

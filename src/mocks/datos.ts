@@ -4,7 +4,7 @@ export const CAMPANA_SIMULADA = 'C-17'
 export const TOTAL_PEDIDOS_C17 = 50000
 export const HOY_SIMULADO = '2026-11-19'
 
-export const RUTAS_C17: Record<string, string> = {
+const RUTAS_C17: Record<string, string> = {
   Rionegro: '2026-11-13',
   Marinilla: '2026-11-13',
   Manizales: '2026-11-18',

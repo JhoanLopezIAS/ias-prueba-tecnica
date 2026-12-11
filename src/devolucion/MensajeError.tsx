@@ -1,4 +1,4 @@
-export function idError(id: string): string {
+function idError(id: string): string {
   return `${id}-error`
 }
 

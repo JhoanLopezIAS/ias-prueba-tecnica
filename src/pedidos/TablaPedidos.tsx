@@ -5,7 +5,7 @@ import { formatearFechaCivil, formatearInstante, formatearPesos } from '../domin
 import { TEXTOS } from '../textos'
 import { CONFIGURACION } from '../configuracion'
 
-export const ALTO_FILA_PX = 44
+const ALTO_FILA_PX = 44
 const FILAS_ANTES_DE_PEDIR_MAS = 40
 const COLUMNAS = TEXTOS.consulta.columnas
 
