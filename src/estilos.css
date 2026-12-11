@@ -63,3 +63,4 @@ legend { font-weight: 700; padding: 0 6px; }
 .resumen-errores { border: 2px solid var(--color-error); background: var(--color-error-fondo); padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; }
 .resumen-errores a { color: var(--color-error); }
 textarea { width: 100%; min-height: 64px; }
+label.en-linea { display: inline; }
