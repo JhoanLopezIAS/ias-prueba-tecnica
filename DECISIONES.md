@@ -293,7 +293,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
   - *Escribir otra validación independiente en la simulación:* si el cliente tuviera un error de validación, la simulación lo detectaría. Pero son dos copias de las mismas reglas que mantener.
   - *Reusar `validarSolicitud` del cliente:* una sola copia, y menos tiempo.
 - **Decisión:** la simulación reusa `validarSolicitud`.
-- **Por qué:** con 2 horas, priorizé el flujo completo. La regla de formato la define el contrato, y las dos copias dirían lo mismo.
+- **Por qué:** con 2 horas, prioricé el flujo completo. La regla de formato la define el contrato, y las dos copias dirían lo mismo.
 - **Consecuencias y trade-offs:** **punto ciego aceptado:** si `validarSolicitud` tuviera un error, la simulación estaría de acuerdo con el cliente y las pruebas no lo verían. Lo compensan las pruebas que fuerzan respuestas `400` propias de la API (`servidorApi.use`). La verificación real llega con las pruebas de contrato contra la API del otro equipo (R-06).
 - **Dónde se ve:** `src/mocks/apiSimulada.ts` (`radicar`), `src/dominio/validacionDevolucion.ts`.
 
