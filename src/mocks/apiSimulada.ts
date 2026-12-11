@@ -36,11 +36,25 @@ const estado: EstadoSimulado = {
   latenciaMs: 0,
 }
 
-const COMPARADORES: Record<Orden, (a: PedidoResumen, b: PedidoResumen) => number> = {
-  registrado_en_desc: (a, b) => b.registrado_en.localeCompare(a.registrado_en) || a.id.localeCompare(b.id),
-  registrado_en_asc: (a, b) => a.registrado_en.localeCompare(b.registrado_en) || a.id.localeCompare(b.id),
-  valor_a_pagar_desc: (a, b) => b.valor_a_pagar - a.valor_a_pagar || a.id.localeCompare(b.id),
-  valor_a_pagar_asc: (a, b) => a.valor_a_pagar - b.valor_a_pagar || a.id.localeCompare(b.id),
+// Se ordena por una clave numérica precalculada: comparar números es varias veces más rápido que comparar textos.
+const CLAVES_ORDEN: Record<Orden, { clave: (pedido: PedidoResumen) => number; signo: 1 | -1 }> = {
+  registrado_en_desc: { clave: (p) => Date.parse(p.registrado_en), signo: -1 },
+  registrado_en_asc: { clave: (p) => Date.parse(p.registrado_en), signo: 1 },
+  valor_a_pagar_desc: { clave: (p) => p.valor_a_pagar, signo: -1 },
+  valor_a_pagar_asc: { clave: (p) => p.valor_a_pagar, signo: 1 },
+}
+
+function compararId(a: string, b: string): number {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
+
+function ordenar(pedidos: PedidoResumen[], orden: Orden): PedidoResumen[] {
+  const { clave, signo } = CLAVES_ORDEN[orden]
+  const conClave = pedidos.map((pedido) => ({ pedido, valor: clave(pedido) }))
+  conClave.sort((a, b) => signo * (a.valor - b.valor) || compararId(a.pedido.id, b.pedido.id))
+  return conClave.map((entrada) => entrada.pedido)
 }
 
 export function reiniciarApiSimulada(opciones: { pedidos?: PedidoResumen[]; latenciaMs?: number } = {}): void {
@@ -64,7 +78,7 @@ function pedidosOrdenados(orden: Orden): PedidoResumen[] {
   if (estado.pedidos.length === 0) reiniciarApiSimulada()
   let lista = estado.ordenados.get(orden)
   if (!lista) {
-    lista = [...estado.pedidos].sort(COMPARADORES[orden])
+    lista = ordenar(estado.pedidos, orden)
     estado.ordenados.set(orden, lista)
   }
   return lista
@@ -74,15 +88,20 @@ function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 }
 
-const clavesBusqueda = new WeakMap<PedidoResumen, { asesora: string; nombre: string }>()
+// Los nombres se repiten mucho: normalizar cada texto distinto una sola vez evita recorrer 50.000 veces normalize().
+const textosNormalizados = new Map<string, string>()
+
+function normalizarConMemoria(texto: string): string {
+  let normalizado = textosNormalizados.get(texto)
+  if (normalizado === undefined) {
+    normalizado = normalizar(texto)
+    textosNormalizados.set(texto, normalizado)
+  }
+  return normalizado
+}
 
 function coincide(pedido: PedidoResumen, q: string): boolean {
-  let claves = clavesBusqueda.get(pedido)
-  if (!claves) {
-    claves = { asesora: normalizar(pedido.asesora), nombre: normalizar(pedido.nombre_asesora) }
-    clavesBusqueda.set(pedido, claves)
-  }
-  return claves.asesora.startsWith(q) || claves.nombre.includes(q)
+  return pedido.asesora.toLowerCase().startsWith(q) || normalizarConMemoria(pedido.nombre_asesora).includes(q)
 }
 
 function codificarCursor(posicion: number): string {
