@@ -47,9 +47,8 @@ export function ProveedorSesion({ children }: Readonly<{ children: ReactNode }>)
       if (agente !== null && agente !== nuevoAgente) descartarTodo()
       setAgente(nuevoAgente)
       setToken(crearTokenSimulado(nuevoAgente))
-      void cliente.refetchQueries({ predicate: (consulta) => consulta.state.status === 'error' })
     },
-    [agente, cliente, descartarTodo],
+    [agente, descartarTodo],
   )
 
   const cerrar = useCallback(() => {
