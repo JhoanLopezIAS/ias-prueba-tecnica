@@ -95,7 +95,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 - **Alternativas consideradas:**
   - *`<table>` nativa con relleno arriba y abajo:* funciona, pero es frágil entre navegadores.
   - *`div` con `role="table"`, `row` y `cell`, más `aria-rowcount` y `aria-rowindex`:* el lector de pantalla anuncia «fila 1.234 de 50.001».
-- **Decisión:** roles ARIA con `aria-rowcount` igual al total del servidor.
+- **Decisión:** roles ARIA con `aria-rowcount` igual al total del servidor. Las filas se miden (`measureElement`) con alto mínimo de 44 px, y el encabezado es `sticky` dentro del mismo contenedor de scroll, así resisten el zoom de texto y el espaciado (WCAG 1.4.4 y 1.4.12) y las columnas no se desalinean.
 - **Por qué:** mantiene la semántica de tabla para lectores de pantalla con 25 filas en el DOM.
 - **Consecuencias y trade-offs:** las celdas llevan estilos en línea solo para posicionar (lo exige la virtualización).
 - **Dónde se ve:** `src/pedidos/TablaPedidos.tsx`.
@@ -274,12 +274,11 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
   - formulario: cabecera con el documento enmascarado, ayudas de venta no seleccionables, radicación correcta, errores por campo con foco en el resumen, `422` con los datos del incidente, `409` fuera de los 8 días, errores `400` de la API mostrados en su campo (o en un mensaje general si el campo no existe en el formulario), sesión vencida con la misma agente (conserva, devuelve el foco y no usa almacenamiento ni cookies), con otra agente (descarta y vuelve a la consulta) y por inactividad, idempotencia con reenvío idéntico y con cuenta corregida, `autocomplete="off"` y axe con y sin errores;
   - configuración: la campaña se lee del ambiente y la app falla con un mensaje claro si falta;
   - rendimiento: primeros pedidos en menos de 2 s con 50.000 (unos 360 ms), lista con 50.000 cargados en menos de 200 ms (unos 14 ms y 25 filas en el DOM), API simulada ordenando y buscando en menos de 200 ms (unos 35 a 45 ms), y recorrido de las 250 páginas por cursor sin repetidos y en orden.
-- **Qué probé a mano:** el flujo completo (búsqueda, devolución radicada y rechazo por titular) en Chrome, Edge y Firefox.
+- **Qué probé a mano:** el flujo completo (búsqueda, devolución radicada y rechazo por titular) en Chrome, Edge y Firefox, y la tabla con zoom solo de texto al 200 % en Firefox (WCAG 1.4.4).
 - **Qué no probé y por qué:**
   - pruebas automáticas en navegadores reales (Playwright): no cabía en el tiempo;
   - contraste en el navegador real: axe en jsdom no lo calcula; se verificó con la fórmula de WCAG sobre los colores del CSS (D-22);
   - tareas largas al desplazarse en el navegador real, con la CPU 4× más lenta;
-  - zoom de texto al 200 % y espaciado de texto (WCAG 1.4.4 y 1.4.12) sobre la tabla virtual (R-16);
   - lector de pantalla real (NVDA);
   - la API real (no existe).
 - **Dónde se ve:** `src/**/*.test.ts*`, `src/pruebas/`.
@@ -380,8 +379,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 ## Si tuviera más tiempo
 
 1. Playwright con `@axe-core/playwright` en Chrome, Edge y Firefox, a 1366 × 768: flujo completo, contraste y medición de tareas largas con `PerformanceObserver('longtask')`.
-2. Tabla virtual que resista zoom de texto y espaciado (WCAG 1.4.4 y 1.4.12): encabezado `sticky` dentro del contenedor que hace scroll, alto mínimo y `measureElement` (R-16).
-3. `maxPages` en la lista y una prueba de memoria al recorrer las 250 páginas (R-02).
-4. Pruebas de contrato contra el OpenAPI del equipo de la API (R-06).
-5. Aviso de cortesía «su sesión vencerá en 1 minuto».
-6. Pedirle a la API el campo `devolvible_hasta`, `Content-Encoding: gzip` y confirmar si el buscador debe distinguir la ñ (R-01, R-08, R-17).
+2. `maxPages` en la lista y una prueba de memoria al recorrer las 250 páginas (R-02).
+3. Pruebas de contrato contra el OpenAPI del equipo de la API (R-06).
+4. Aviso de cortesía «su sesión vencerá en 1 minuto».
+5. Pedirle a la API el campo `devolvible_hasta`, `Content-Encoding: gzip` y confirmar si el buscador debe distinguir la ñ (R-01, R-08, R-17).
