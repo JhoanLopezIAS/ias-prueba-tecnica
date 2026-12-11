@@ -39,7 +39,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
   - *MSW:* intercepta `fetch`; en el navegador usa un Service Worker y en las pruebas, Node.
 - **Decisión:** MSW con un solo archivo de manejadores para el navegador y las pruebas.
 - **Por qué:** el código de la app hace `fetch` real a las rutas del contrato. Cuando exista la API, se quita la simulación y no cambia nada más. Las pruebas usan exactamente la misma API simulada.
-- **Consecuencias y trade-offs:** en el navegador la simulación corre en el hilo principal (filtrar 50.000 pedidos tarda unos milisegundos), algo que no pasará con la API real. Para no inflar el bloque principal se carga con `import()` dinámico.
+- **Consecuencias y trade-offs:** en el navegador la simulación corre en el hilo principal, algo que no pasará con la API real. Por eso se optimizó: ordena por claves numéricas y normaliza cada nombre distinto una sola vez. Ordenar o buscar sobre 50.000 tarda unos 50 a 70 ms aislado y menos de 200 ms con la máquina cargada; hay una prueba que lo exige. Para no inflar el bloque principal se carga con `import()` dinámico.
 - **Dónde se ve:** `src/mocks/apiSimulada.ts`, `src/mocks/navegador.ts`, `src/pruebas/servidorApi.ts`.
 
 ### D-03 TanStack Query para los datos del servidor
@@ -222,11 +222,11 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
   - *Pruebas unitarias de funciones sueltas:* no prueban lo que ve la agente.
   - *Vitest + Testing Library + la misma API simulada (MSW):* pruebas de componentes que recorren la app como la agente, por rol y etiqueta.
 - **Decisión:** Vitest + Testing Library + MSW + axe-core, todo con `npm test`.
-- **Qué probé (25 pruebas):**
-  - consulta: pedidos de 4.1 como los ve la agente (montos, hora de Colombia con el equipo en Tokio, «Sin ruta»), búsqueda por código y nombre, vacío, carga, 503 con reintento, error genérico y axe;
+- **Qué probé (34 pruebas):**
+  - consulta: los 6 pedidos de 4.1 como los ve la agente, fila por fila (montos, estado, hora de registro en Colombia con el equipo en Tokio, fecha de entrega, «Sin ruta»), búsqueda por código y nombre, vacío, carga, 503 con reintento, error genérico y axe;
   - búsquedas concurrentes: una respuesta tardía no reemplaza la lista (el incidente), y una sola petición por búsqueda;
-  - formulario: cabecera con el documento enmascarado, ayudas de venta no seleccionables, radicación correcta, errores por campo con foco en el resumen, `422` con los datos del incidente, sesión vencida con la misma agente (conserva y no usa almacenamiento) y con otra agente (descarta), idempotencia después de un 503 con doble clic, `autocomplete="off"` y axe con y sin errores;
-  - rendimiento: primeros pedidos en menos de 2 s con 50.000 (unos 360 ms), lista con 50.000 cargados en menos de 200 ms (unos 14 ms y 25 filas en el DOM), y recorrido de las 250 páginas por cursor sin repetidos y en orden.
+  - formulario: cabecera con el documento enmascarado, ayudas de venta no seleccionables, radicación correcta, errores por campo con foco en el resumen, `422` con los datos del incidente, `409` fuera de los 8 días, errores `400` de la API mostrados en su campo, sesión vencida con la misma agente (conserva y no usa almacenamiento) y con otra agente (descarta), idempotencia después de un 503 con doble clic, `autocomplete="off"` y axe con y sin errores;
+  - rendimiento: primeros pedidos en menos de 2 s con 50.000 (unos 360 ms), lista con 50.000 cargados en menos de 200 ms (unos 14 ms y 25 filas en el DOM), API simulada ordenando y buscando en menos de 200 ms (mejor de 3 intentos), y recorrido de las 250 páginas por cursor sin repetidos y en orden.
 - **Qué no probé y por qué:**
   - Chrome, Edge y Firefox reales: no hay pruebas en navegador (ver «Si tuviera más tiempo»);
   - contraste de color y foco visible: axe en jsdom no los calcula;
