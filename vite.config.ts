@@ -9,5 +9,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/pruebas/setup.ts'],
     env: { TZ: 'Asia/Tokyo' },
+    // Las mediciones de rendimiento no son confiables si otros archivos compiten por la CPU.
+    fileParallelism: false,
   },
 })

@@ -39,7 +39,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
   - *MSW:* intercepta `fetch`; en el navegador usa un Service Worker y en las pruebas, Node.
 - **Decisión:** MSW con un solo archivo de manejadores para el navegador y las pruebas.
 - **Por qué:** el código de la app hace `fetch` real a las rutas del contrato. Cuando exista la API, se quita la simulación y no cambia nada más. Las pruebas usan exactamente la misma API simulada.
-- **Consecuencias y trade-offs:** en el navegador la simulación corre en el hilo principal, algo que no pasará con la API real. Por eso se optimizó: ordena por claves numéricas y normaliza cada nombre distinto una sola vez. Ordenar o buscar sobre 50.000 tarda unos 50 a 70 ms aislado y menos de 200 ms con la máquina cargada; hay una prueba que lo exige. Para no inflar el bloque principal se carga con `import()` dinámico.
+- **Consecuencias y trade-offs:** en el navegador la simulación corre en el hilo principal, algo que no pasará con la API real. Por eso se optimizó: ordena por claves numéricas y normaliza cada nombre distinto una sola vez. Ordenar o buscar sobre 50.000 tarda unos 35 a 45 ms; hay una prueba que exige menos de 200 ms. Las pruebas corren un archivo a la vez (`fileParallelism: false`): en paralelo, la competencia por la CPU volvía inestable la medición. La suite tarda unos 30 s en lugar de unos 10. Para no inflar el bloque principal se carga con `import()` dinámico.
 - **Dónde se ve:** `src/mocks/apiSimulada.ts`, `src/mocks/navegador.ts`, `src/pruebas/servidorApi.ts`.
 
 ### D-03 TanStack Query para los datos del servidor
