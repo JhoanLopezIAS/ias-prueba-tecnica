@@ -3,6 +3,7 @@ import type { Orden } from '../api/contrato'
 import { ORDENES } from '../api/contrato'
 import { ErrorApi } from '../api/cliente'
 import { TEXTOS } from '../textos'
+import { CONFIGURACION } from '../configuracion'
 import { TablaPedidos } from './TablaPedidos'
 import { usePedidos } from './usePedidos'
 import { useValorDiferido } from './useValorDiferido'
@@ -31,7 +32,7 @@ export function ConsultaPedidos({ onSolicitarDevolucion }: Readonly<Props>) {
 
   return (
     <section aria-labelledby={`${id}-titulo`}>
-      <h1 id={`${id}-titulo`}>{TEXTOS.consulta.titulo}</h1>
+      <h1 id={`${id}-titulo`}>{TEXTOS.consulta.titulo(CONFIGURACION.campana)}</h1>
       <search className="filtros">
         <div className="campo">
           <label htmlFor={`${id}-q`}>{TEXTOS.consulta.buscar}</label>
@@ -75,7 +76,7 @@ export function ConsultaPedidos({ onSolicitarDevolucion }: Readonly<Props>) {
             {TEXTOS.consulta.resultados(total, q)}
           </p>
           {total === 0 ? (
-            <p className="aviso">{TEXTOS.consulta.vacio(q)}</p>
+            <p className="aviso">{TEXTOS.consulta.vacio(CONFIGURACION.campana, q)}</p>
           ) : (
             <TablaPedidos
               pedidos={pedidos}

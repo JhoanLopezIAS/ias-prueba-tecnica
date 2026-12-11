@@ -41,10 +41,10 @@ Usa siempre `pedirApi`, que ya pone el token, maneja los errores y no deja la re
 ```ts
 import { pedirApi } from './cliente'
 import type { PaginaDevoluciones } from './contrato'
-import { CAMPANA_ACTUAL } from './pedidos'
+import { CONFIGURACION } from '../configuracion'
 
 export function listarDevoluciones(token: string, cursor: string, signal?: AbortSignal) {
-  const parametros = new URLSearchParams({ campana: CAMPANA_ACTUAL, cursor, tamano: '200' })
+  const parametros = new URLSearchParams({ campana: CONFIGURACION.campana, cursor, tamano: '200' })
   return pedirApi<PaginaDevoluciones>(`/devoluciones?${parametros.toString()}`, { token, signal })
 }
 ```

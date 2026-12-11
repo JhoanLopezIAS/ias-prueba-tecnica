@@ -26,6 +26,10 @@ Para ingresar, escriba un código de agente con el formato `AG-NNN`, por ejemplo
 - La API simulada toma como fecha de hoy el 19 de noviembre de 2026. Así, P-1708812 y P-1709377 todavía admiten devolución y la regla de 8 días se puede probar.
 - Documentos que dictan las asesoras: AS-50211 → CC 43874521, AS-50237 → CC 32110938, AS-51902 → CC 1053806617.
 
+## Configuración
+
+La campaña que consulta la app sale de la variable `VITE_CAMPANA`, en `.env.development`, `.env.production` y `.env.test`. Para cambiar de campaña se cambia ese valor; no se toca el código. Si falta o no tiene el formato `C-NN`, la app no arranca y dice el motivo. Estos archivos no tienen secretos; los valores locales van en `.env.local`, que no se sube al repo.
+
 ## Estructura
 
 ```

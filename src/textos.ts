@@ -23,7 +23,7 @@ export const TEXTOS = {
     ingresar: 'Ingresar',
   },
   consulta: {
-    titulo: 'Pedidos de la campaña C-17',
+    titulo: (campana: string) => `Pedidos de la campaña ${campana}`,
     buscar: 'Buscar por código o nombre de asesora',
     ayudaBuscar: 'Por ejemplo AS-50211 o Ospina. La lista se actualiza al dejar de escribir.',
     ordenar: 'Ordenar por',
@@ -33,7 +33,7 @@ export const TEXTOS = {
     },
     cargando: 'Cargando pedidos…',
     cargandoMas: 'Cargando más pedidos…',
-    vacio: (q: string) => `No hay pedidos de C-17 para «${q}». Revise el código o el nombre.`,
+    vacio: (campana: string, q: string) => `No hay pedidos de ${campana} para «${q}». Revise el código o el nombre.`,
     error: 'No se pudieron cargar los pedidos.',
     noDisponible: (segundos: number) => `El servicio no está disponible. Intente de nuevo en ${segundos} segundos.`,
     reintentar: 'Reintentar',

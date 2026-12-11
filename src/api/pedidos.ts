@@ -1,4 +1,5 @@
 import { pedirApi } from './cliente'
+import { CONFIGURACION } from '../configuracion'
 import type {
   DevolucionRadicada,
   Orden,
@@ -7,8 +8,6 @@ import type {
   SolicitudDevolucion,
 } from './contrato'
 import { TAMANO_MAXIMO_PAGINA } from './contrato'
-
-export const CAMPANA_ACTUAL = 'C-17'
 
 export interface FiltroPedidos {
   q: string
@@ -22,7 +21,7 @@ export function listarPedidos(
   signal?: AbortSignal,
 ): Promise<PaginaPedidos> {
   const parametros = new URLSearchParams({
-    campana: CAMPANA_ACTUAL,
+    campana: CONFIGURACION.campana,
     q: filtro.q,
     orden: filtro.orden,
     cursor,

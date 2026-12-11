@@ -1,5 +1,6 @@
 import type { EstadoPedido, LineaPedido, PedidoResumen } from '../api/contrato'
 
+export const CAMPANA_SIMULADA = 'C-17'
 export const TOTAL_PEDIDOS_C17 = 50000
 export const HOY_SIMULADO = '2026-11-19'
 

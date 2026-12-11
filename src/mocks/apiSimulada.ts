@@ -4,6 +4,7 @@ import { ORDENES, TAMANO_MAXIMO_PAGINA } from '../api/contrato'
 import { URL_BASE_API } from '../api/cliente'
 import { validarSolicitud } from '../dominio/validacionDevolucion'
 import {
+  CAMPANA_SIMULADA,
   DOCUMENTOS_EJEMPLO,
   HOY_SIMULADO,
   LINEAS_EJEMPLO,
@@ -184,7 +185,8 @@ export const manejadores = [
     const orden = ORDENES.find((o) => o === ordenPedido) ?? 'registrado_en_desc'
     const tamano = Math.min(Math.max(Number.parseInt(url.searchParams.get('tamano') ?? '', 10) || TAMANO_MAXIMO_PAGINA, 1), TAMANO_MAXIMO_PAGINA)
     const q = normalizar((url.searchParams.get('q') ?? '').trim())
-    const filtrados = q === '' ? pedidosOrdenados(orden) : pedidosOrdenados(orden).filter((p) => coincide(p, q))
+    const deLaCampana = url.searchParams.get('campana') === CAMPANA_SIMULADA ? pedidosOrdenados(orden) : []
+    const filtrados = q === '' ? deLaCampana : deLaCampana.filter((p) => coincide(p, q))
     const desde = decodificarCursor(url.searchParams.get('cursor') ?? '')
     const hasta = desde + tamano
     return responder({

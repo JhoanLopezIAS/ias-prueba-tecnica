@@ -3,6 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import type { PedidoResumen } from '../api/contrato'
 import { formatearFechaCivil, formatearInstante, formatearPesos } from '../dominio/formato'
 import { TEXTOS } from '../textos'
+import { CONFIGURACION } from '../configuracion'
 
 export const ALTO_FILA_PX = 44
 const FILAS_ANTES_DE_PEDIR_MAS = 40
@@ -63,7 +64,7 @@ export function TablaPedidos({ pedidos, total, hayMas, cargandoMas, onPedirMas, 
   }, [hayMas, cargandoMas, ultimaVisible, pedidos.length, onPedirMas])
 
   return (
-    <div role="table" aria-rowcount={total + 1} aria-label={TEXTOS.consulta.titulo} className="tabla">
+    <div role="table" aria-rowcount={total + 1} aria-label={TEXTOS.consulta.titulo(CONFIGURACION.campana)} className="tabla">
       <div role="rowgroup">
         <div role="row" aria-rowindex={1} className="fila encabezado">
           {Object.values(COLUMNAS).map((columna) => (
@@ -73,7 +74,7 @@ export function TablaPedidos({ pedidos, total, hayMas, cargandoMas, onPedirMas, 
           ))}
         </div>
       </div>
-      <div ref={contenedor} role="rowgroup" className="cuerpo-tabla" tabIndex={0} aria-label={TEXTOS.consulta.titulo}>
+      <div ref={contenedor} role="rowgroup" className="cuerpo-tabla" tabIndex={0} aria-label={TEXTOS.consulta.titulo(CONFIGURACION.campana)}>
         <div style={{ height: virtualizador.getTotalSize(), position: 'relative' }}>
           {filas.map((fila) => (
             <div
