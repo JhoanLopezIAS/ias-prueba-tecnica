@@ -64,6 +64,7 @@ export function TablaPedidos({ pedidos, total, hayMas, cargandoMas, onPedirMas, 
   }, [hayMas, cargandoMas, ultimaVisible, pedidos.length, onPedirMas])
 
   return (
+    <>
     <div role="table" aria-rowcount={total + 1} aria-label={TEXTOS.consulta.titulo(CONFIGURACION.campana)} className="tabla">
       <div role="rowgroup">
         <div role="row" aria-rowindex={1} className="fila encabezado">
@@ -89,11 +90,10 @@ export function TablaPedidos({ pedidos, total, hayMas, cargandoMas, onPedirMas, 
           ))}
         </div>
       </div>
-      {cargandoMas && (
-        <p role="status" className="ayuda">
-          {TEXTOS.consulta.cargandoMas}
-        </p>
-      )}
     </div>
+      <p role="status" className="ayuda">
+        {cargandoMas ? TEXTOS.consulta.cargandoMas : ''}
+      </p>
+    </>
   )
 }

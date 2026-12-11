@@ -35,7 +35,10 @@ export const TEXTOS = {
     cargandoMas: 'Cargando más pedidos…',
     vacio: (campana: string, q: string) => `No hay pedidos de ${campana} para «${q}». Revise el código o el nombre.`,
     error: 'No se pudieron cargar los pedidos.',
-    noDisponible: (segundos: number) => `El servicio no está disponible. Intente de nuevo en ${segundos} segundos.`,
+    noDisponible: (segundos: number | null) =>
+      segundos === null
+        ? 'El servicio no está disponible. Intente de nuevo en unos segundos.'
+        : `El servicio no está disponible. Intente de nuevo en ${segundos} segundos.`,
     reintentar: 'Reintentar',
     solicitarDevolucion: 'Devolución',
     etiquetaDevolucion: (pedido: string, nombre: string) => `Solicitar devolución del pedido ${pedido} de ${nombre}`,

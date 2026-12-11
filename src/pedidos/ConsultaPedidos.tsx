@@ -13,10 +13,13 @@ interface Props {
 }
 
 function mensajeDeError(error: unknown): string {
-  if (error instanceof ErrorApi && error.status === 503) {
-    return TEXTOS.consulta.noDisponible(error.reintentarEnSegundos ?? 5)
-  }
+  if (error instanceof ErrorApi && error.status === 503) return TEXTOS.consulta.noDisponible(error.reintentarEnSegundos)
   return TEXTOS.consulta.error
+}
+
+function anuncioDeEstado(cargando: boolean, total: number | null, q: string): string {
+  if (cargando) return TEXTOS.consulta.cargando
+  return total === null ? '' : TEXTOS.consulta.resultados(total, q)
 }
 
 export function ConsultaPedidos({ onSolicitarDevolucion }: Readonly<Props>) {
@@ -26,8 +29,8 @@ export function ConsultaPedidos({ onSolicitarDevolucion }: Readonly<Props>) {
   const q = useValorDiferido(texto.trim())
   const consulta = usePedidos({ q, orden })
   const pedidos = consulta.data?.pages.flatMap((pagina) => pagina.items) ?? []
-  const total = consulta.data?.pages[0]?.total ?? 0
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = consulta
+  const total = consulta.data?.pages[0]?.total ?? null
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = consulta
   const pedirMas = useCallback(() => void fetchNextPage(), [fetchNextPage])
 
   return (
@@ -59,22 +62,22 @@ export function ConsultaPedidos({ onSolicitarDevolucion }: Readonly<Props>) {
         </div>
       </search>
 
-      {consulta.isPending && <p role="status">{TEXTOS.consulta.cargando}</p>}
+      {/* Siempre montado: los lectores de pantalla anuncian los cambios de una región viva que ya existe. */}
+      <p role="status" className="conteo">
+        {anuncioDeEstado(consulta.isPending && consulta.fetchStatus === 'fetching', total, q)}
+      </p>
 
       {consulta.isError && (
         <div role="alert" className="aviso error">
           <p>{mensajeDeError(consulta.error)}</p>
-          <button type="button" onClick={() => void consulta.refetch()}>
+          <button type="button" onClick={() => void (isFetchNextPageError ? fetchNextPage() : consulta.refetch())}>
             {TEXTOS.consulta.reintentar}
           </button>
         </div>
       )}
 
-      {consulta.isSuccess && (
+      {total !== null && (
         <>
-          <p role="status" className="conteo">
-            {TEXTOS.consulta.resultados(total, q)}
-          </p>
           {total === 0 ? (
             <p className="aviso">{TEXTOS.consulta.vacio(CONFIGURACION.campana, q)}</p>
           ) : (
