@@ -1,5 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { renderizar, ingresarComo } from '../pruebas/renderizar'
+import { servidorApi } from '../pruebas/servidorApi'
 import { usarEscenario, vencerSesiones } from '../mocks/apiSimulada'
 import { violacionesDeAccesibilidad } from '../pruebas/accesibilidad'
 
@@ -77,6 +79,30 @@ describe('Solicitud de devolución', () => {
         'El documento no es el de la asesora del pedido. Confírmelo con ella.',
       ),
     )
+  })
+
+  it('avisa cuando el pedido ya no admite devoluciones (409)', async () => {
+    servidorApi.use(http.post('/api/v1/pedidos/:id/devoluciones', () => HttpResponse.json({ codigo: 'NO_DEVOLVIBLE' }, { status: 409 })))
+    const { usuario } = renderizar()
+    await abrirDevolucion(usuario, 'P-1708812', 'Luz Dary Ospina Gómez')
+    await llenarPerfumeDefectuoso(usuario, '43874521', '00412387650')
+    await usuario.click(screen.getByRole('button', { name: 'Registrar devolución' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('pasaron más de 8 días desde la entrega')
+  })
+
+  it('muestra en su campo los errores 400 que devuelve la API', async () => {
+    servidorApi.use(
+      http.post('/api/v1/pedidos/:id/devoluciones', () =>
+        HttpResponse.json({ errores: [{ campo: 'abono.numero_cuenta', mensaje: 'La cuenta no existe en el banco.' }] }, { status: 400 }),
+      ),
+    )
+    const { usuario } = renderizar()
+    await abrirDevolucion(usuario, 'P-1708812', 'Luz Dary Ospina Gómez')
+    await llenarPerfumeDefectuoso(usuario, '43874521', '00412387650')
+    await usuario.click(screen.getByRole('button', { name: 'Registrar devolución' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Número de cuenta')).toHaveAccessibleDescription('La cuenta no existe en el banco.'))
   })
 
   it('conserva lo digitado si la sesión vence y la misma agente vuelve a ingresar, sin guardarlo en el navegador', async () => {
