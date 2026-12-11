@@ -116,7 +116,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
   - *`sessionStorage` cifrado:* la llave tendría que vivir en el mismo navegador, así que no protege de verdad, y sigue siendo almacenamiento.
   - *Volver a pedir los datos:* cumple la ley, pero no el requisito.
   - *Memoria de React + diálogo modal de reingreso que no desmonta la pantalla:* el borrador nunca toca el almacenamiento.
-- **Decisión:** token y borrador en memoria. Al recibir `401`, se muestra un `alertdialog` y el resto de la app queda `inert`. Si reingresa la misma agente, todo sigue igual; si es otra, se borra la caché y se vuelve a montar la pantalla.
+- **Decisión:** token y borrador en memoria. Al recibir `401`, se muestra un `alertdialog` y el resto de la app queda `inert`. Al volver a ingresar, el foco regresa al control donde estaba la agente (WCAG 2.4.3). Si reingresa la misma agente, todo sigue igual; si es otra, se borra la caché y se vuelve a montar la pantalla.
 - **Por qué:** es la única opción que cumple a la vez «no digitar otra vez» y «nada en el almacenamiento».
 - **Consecuencias y trade-offs:** si se recarga la página, se pierden la sesión y el borrador (R-14, aceptado).
 - **Dónde se ve:** `src/sesion/ProveedorSesion.tsx`, `src/sesion/DialogoReingreso.tsx`, `src/App.tsx`, pruebas en `src/devolucion/SolicitudDevolucion.test.tsx`.
@@ -229,7 +229,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
   - rendimiento: primeros pedidos en menos de 2 s con 50.000 (unos 360 ms), lista con 50.000 cargados en menos de 200 ms (unos 14 ms y 25 filas en el DOM), API simulada ordenando y buscando en menos de 200 ms (mejor de 3 intentos), y recorrido de las 250 páginas por cursor sin repetidos y en orden.
 - **Qué no probé y por qué:**
   - Chrome, Edge y Firefox reales: no hay pruebas en navegador (ver «Si tuviera más tiempo»);
-  - contraste de color y foco visible: axe en jsdom no los calcula;
+  - contraste en el navegador real: axe en jsdom no lo calcula; se verificó con la fórmula de WCAG sobre los colores del CSS (D-22);
   - tareas largas en el navegador real, con la CPU 4× más lenta;
   - lector de pantalla real (NVDA);
   - la API real (no existe).
@@ -245,7 +245,8 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 - **Tema:** diseño
 - **Contexto:** no hay sistema de diseño dado y no se pide alta fidelidad.
 - **Alternativas consideradas:** *MUI o Fluent UI* (accesibles, pero pesados para 4 GB y 20 Mbps); *Tailwind* (otro paso de build); *CSS plano con variables de color*.
-- **Decisión:** un solo `estilos.css` con variables de color de contraste AA y foco visible de 3 px; la tabla cabe en 1366 × 768.
+- **Decisión:** un solo `estilos.css` con variables de color de contraste AA, foco visible de 3 px en color oscuro y casillas de 24 × 24 px (WCAG 2.5.8); la tabla cabe en 1366 × 768.
+- **Verificación del contraste (calculada con la fórmula de WCAG, porque axe en jsdom no la mide):** texto secundario 7,9:1, color primario 6,7:1, error 5,7:1 y foco 16:1. El foco era naranja (2,05:1, por debajo del 3:1 que pide 1.4.11) y se cambió.
 - **Dónde se ve:** `src/estilos.css`.
 
 ### D-23 Lo que decidí no hacer
