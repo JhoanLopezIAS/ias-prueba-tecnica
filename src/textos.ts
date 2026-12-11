@@ -1,6 +1,9 @@
 import type { Banco, EstadoPedido, Motivo, Orden, TipoCuenta } from './api/contrato'
 
 export const TEXTOS = {
+  menu: {
+    consultaPedidos: 'Consulta de pedidos',
+  },
   app: {
     titulo: 'Consola de atención a asesoras',
     navegacion: 'Pantallas',
