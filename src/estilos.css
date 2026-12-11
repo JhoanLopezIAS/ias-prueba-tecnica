@@ -9,7 +9,7 @@
   --color-error: #b3261e;
   --color-error-fondo: #fdecea;
   --color-exito-fondo: #e7f4ea;
-  --color-foco: #ff9f1a;
+  --color-foco: #1b1f24;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
   color: var(--color-texto);
@@ -64,3 +64,4 @@ legend { font-weight: 700; padding: 0 6px; }
 .resumen-errores a { color: var(--color-error); }
 textarea { width: 100%; min-height: 64px; }
 label.en-linea { display: inline; }
+input[type='checkbox'] { width: 24px; height: 24px; min-height: 24px; vertical-align: middle; }
