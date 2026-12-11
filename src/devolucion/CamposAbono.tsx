@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { BANCOS, TIPOS_CUENTA, TIPOS_DOCUMENTO } from '../api/contrato'
-import { ID_CAMPO, type BorradorDevolucion } from '../dominio/borradorDevolucion'
+import type { BorradorDevolucion } from '../dominio/borradorDevolucion'
+import { ID_CAMPO } from './camposFormulario'
 import { TEXTOS } from '../textos'
 import { MensajeError, describirCon } from './MensajeError'
 

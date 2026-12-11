@@ -1,6 +1,7 @@
 import type { LineaPedido, Motivo } from '../api/contrato'
 import { MOTIVOS } from '../api/contrato'
-import { ID_CAMPO, type BorradorLinea } from '../dominio/borradorDevolucion'
+import type { BorradorLinea } from '../dominio/borradorDevolucion'
+import { ID_CAMPO } from './camposFormulario'
 import { formatearPesos } from '../dominio/formato'
 import { TEXTOS } from '../textos'
 import { MensajeError, describirCon } from './MensajeError'

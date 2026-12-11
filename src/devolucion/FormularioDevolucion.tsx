@@ -1,14 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import type { PedidoDetalle } from '../api/contrato'
 import { ErrorApi } from '../api/cliente'
-import {
-  ID_CAMPO,
-  borradorVacio,
-  construirSolicitud,
-  erroresPorControl,
-  type BorradorDevolucion,
-  type BorradorLinea,
-} from '../dominio/borradorDevolucion'
+import { borradorVacio, construirSolicitud, type BorradorDevolucion, type BorradorLinea } from '../dominio/borradorDevolucion'
+import { ID_CAMPO, erroresPorControl } from './camposFormulario'
 import { MAXIMO_OBSERVACION, validarSolicitud } from '../dominio/validacionDevolucion'
 import { formatearPesos } from '../dominio/formato'
 import { TEXTOS } from '../textos'
