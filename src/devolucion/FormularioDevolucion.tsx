@@ -77,6 +77,7 @@ export function FormularioDevolucion({ pedido, onVolver }: Readonly<Props>) {
     if (encontrados.length > 0) return mostrarErrores(erroresPorControl(encontrados, solicitud))
     setErrores({})
     registro.mutate(solicitud, {
+      onSuccess: () => setBorrador(borradorVacio(pedido.lineas)),
       onError: (error) => {
         const delServidor =
           error instanceof ErrorApi && error.errores.length > 0
