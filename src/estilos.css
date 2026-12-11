@@ -43,10 +43,11 @@ label { font-weight: 600; display: block; }
 .filtros { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 8px; }
 .filtros input { width: 320px; }
 .conteo { margin: 4px 0 8px; color: var(--color-suave); }
-.tabla { background: var(--color-superficie); border: 1px solid var(--color-borde); border-radius: 8px; }
-.fila { display: grid; grid-template-columns: 100px minmax(240px, 2fr) 110px 100px 120px 150px 130px 120px; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid var(--color-borde); height: 44px; }
+.tabla { background: var(--color-superficie); border: 1px solid var(--color-borde); border-radius: 8px; height: calc(100vh - 290px); min-height: 260px; overflow: auto; position: relative; }
+.tabla-contenido { min-width: 1080px; }
+.encabezado-tabla { position: sticky; top: 0; z-index: 1; }
+.fila { display: grid; grid-template-columns: 100px minmax(240px, 2fr) 110px 100px 120px 150px 130px 120px; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid var(--color-borde); min-height: 44px; padding-block: 6px; }
 .fila.encabezado { font-weight: 700; background: var(--color-fondo); }
-.cuerpo-tabla { height: calc(100vh - 290px); min-height: 260px; overflow-y: auto; contain: strict; }
 .numero { text-align: right; font-variant-numeric: tabular-nums; }
 .codigo { font-family: ui-monospace, Consolas, monospace; }
 .estado { padding: 2px 8px; border-radius: 10px; border: 1px solid var(--color-borde); font-size: 0.85rem; }
