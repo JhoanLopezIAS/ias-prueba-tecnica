@@ -118,6 +118,7 @@ describe('Solicitud de devolución', () => {
     await usuario.click(within(dialogo).getByRole('button', { name: 'Ingresar' }))
 
     expect(screen.getByLabelText('Número de cuenta')).toHaveValue('00412387650')
+    expect(screen.getByRole('button', { name: 'Registrar devolución' })).toHaveFocus()
     await usuario.click(screen.getByRole('button', { name: 'Registrar devolución' }))
     expect(await screen.findByText(/radicada/)).toBeInTheDocument()
   })

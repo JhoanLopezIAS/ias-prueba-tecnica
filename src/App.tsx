@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DialogoReingreso } from './sesion/DialogoReingreso'
 import { FormularioIngreso } from './sesion/FormularioIngreso'
 import { useSesion } from './sesion/ProveedorSesion'
@@ -10,6 +10,12 @@ const RUTA_INICIAL: Ruta = { pantalla: 'consulta-pedidos' }
 export function App() {
   const sesion = useSesion()
   const [ruta, setRuta] = useState<Ruta>(RUTA_INICIAL)
+  const ultimoFoco = useRef<HTMLElement | null>(null)
+
+  // Al volver a ingresar, el foco regresa al control donde estaba la agente.
+  useEffect(() => {
+    if (!sesion.vencida && ultimoFoco.current?.isConnected) ultimoFoco.current.focus()
+  }, [sesion.vencida])
 
   if (sesion.agente === null) {
     return (
@@ -27,7 +33,7 @@ export function App() {
 
   return (
     <>
-      <div className="app" inert={sesion.vencida}>
+      <div className="app" inert={sesion.vencida} onFocus={(e) => (ultimoFoco.current = e.target)}>
         <header className="barra">
           <span className="marca">{TEXTOS.app.titulo}</span>
           <nav aria-label={TEXTOS.app.navegacion}>
