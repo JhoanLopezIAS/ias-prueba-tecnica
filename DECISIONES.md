@@ -222,7 +222,7 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
   - *Pruebas unitarias de funciones sueltas:* no prueban lo que ve la agente.
   - *Vitest + Testing Library + la misma API simulada (MSW):* pruebas de componentes que recorren la app como la agente, por rol y etiqueta.
 - **Decisión:** Vitest + Testing Library + MSW + axe-core, todo con `npm test`.
-- **Qué probé (34 pruebas):**
+- **Qué probé (39 pruebas):**
   - consulta: los 6 pedidos de 4.1 como los ve la agente, fila por fila (montos, estado, hora de registro en Colombia con el equipo en Tokio, fecha de entrega, «Sin ruta»), búsqueda por código y nombre, vacío, carga, 503 con reintento, error genérico y axe;
   - búsquedas concurrentes: una respuesta tardía no reemplaza la lista (el incidente), y una sola petición por búsqueda;
   - formulario: cabecera con el documento enmascarado, ayudas de venta no seleccionables, radicación correcta, errores por campo con foco en el resumen, `422` con los datos del incidente, `409` fuera de los 8 días, errores `400` de la API mostrados en su campo, sesión vencida con la misma agente (conserva y no usa almacenamiento) y con otra agente (descarta), idempotencia después de un 503 con doble clic, `autocomplete="off"` y axe con y sin errores;
@@ -272,6 +272,30 @@ Inicio: 16:07 · Fin de la Parte 1: 16:22 · Fin: <hora>
 - **Por qué:** es el lenguaje ubicuo de Domain-Driven Design: negocio, API y código usan las mismas palabras (asesora, agente, abono, campaña). La respuesta de la API se usa tal cual, sin una capa de traducción.
 - **Consecuencias y trade-offs:** el código mezcla los nombres en inglés de React y del navegador (`useState`, `fetch`) con los nombres propios en español. A un desarrollador que no hable español le costaría más entrar al proyecto.
 - **Dónde se ve:** `src/api/contrato.ts`, `src/textos.ts`, todo `src/`.
+
+### D-26 La campaña sale de la configuración del ambiente
+- **Tema:** operación, mantenibilidad
+- **Contexto:** cada campaña dura tres semanas. Si `C-17` estuviera escrita en el código, habría que cambiar código y volver a desplegar al empezar C-18.
+- **Alternativas consideradas:**
+  - *Escribirla en el código:* lo más simple, pero obliga a un despliegue cada tres semanas.
+  - *Calcularla en el cliente a partir de la fecha* (lunes a domingo de la tercera semana): duplica una regla de negocio que es de la empresa, y un error de reloj del equipo mostraría otra campaña.
+  - *Pedirle a la API un endpoint de campaña vigente:* es lo ideal, pero hoy no existe y el enunciado no permite inventar endpoints.
+  - *Variable de ambiente `VITE_CAMPANA`:* se cambia en la configuración del despliegue, sin tocar el código.
+- **Decisión:** `VITE_CAMPANA` en `.env.development`, `.env.production` y `.env.test` (sin secretos, por eso se suben al repo). Si falta o no tiene el formato `C-NN`, la app no arranca y dice el motivo; no hay un valor por defecto silencioso.
+- **Por qué:** un solo lugar para el dato y un error visible si falta la configuración.
+- **Consecuencias y trade-offs:** el cambio de campaña requiere volver a generar el build (Vite incrusta la variable al compilar). Cuando la API ofrezca la campaña vigente, se reemplaza `CONFIGURACION.campana` por esa consulta.
+- **Dónde se ve:** `src/configuracion.ts`, `src/configuracion.test.ts`, `.env.*`.
+
+### D-27 La API simulada reusa la validación de formato del cliente
+- **Tema:** pruebas
+- **Contexto:** la API simulada debe responder `400` con la lista de errores, como lo hará la API real.
+- **Alternativas consideradas:**
+  - *Escribir otra validación independiente en la simulación:* si el cliente tuviera un error de validación, la simulación lo detectaría. Pero son dos copias de las mismas reglas que mantener.
+  - *Reusar `validarSolicitud` del cliente:* una sola copia, y menos tiempo.
+- **Decisión:** la simulación reusa `validarSolicitud`.
+- **Por qué:** con 2 horas, priorizé el flujo completo. La regla de formato la define el contrato, y las dos copias dirían lo mismo.
+- **Consecuencias y trade-offs:** **punto ciego aceptado:** si `validarSolicitud` tuviera un error, la simulación estaría de acuerdo con el cliente y las pruebas no lo verían. Lo compensan las pruebas que fuerzan respuestas `400` propias de la API (`servidorApi.use`). La verificación real llega con las pruebas de contrato contra la API del otro equipo (R-06).
+- **Dónde se ve:** `src/mocks/apiSimulada.ts` (`radicar`), `src/dominio/validacionDevolucion.ts`.
 
 ## Lo que dejé fuera y por qué
 

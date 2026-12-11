@@ -41,6 +41,7 @@ src/
   devolucion/   formulario de solicitud de devolución
   mocks/        API simulada (MSW) y datos de C-17
   pruebas/      configuración y utilidades de pruebas
+  configuracion.ts  configuración del ambiente (campaña)
   pantallas.tsx catálogo de pantallas y navegación
   textos.ts     todos los textos visibles
 ```
