@@ -17,15 +17,18 @@ export function App() {
     if (!sesion.vencida && ultimoFoco.current?.isConnected) ultimoFoco.current.focus()
   }, [sesion.vencida])
 
+  // Otra agente no debe heredar la pantalla ni el pedido de la llamada anterior.
+  const alIngresar = (agente: string) => {
+    if (agente !== sesion.agente) setRuta(RUTA_INICIAL)
+    sesion.ingresar(agente)
+  }
+
   if (sesion.agente === null) {
     return (
       <main className="ingreso">
         <FormularioIngreso
           titulo={TEXTOS.sesion.tituloIngreso}
-          onIngresar={(agente) => {
-            setRuta(RUTA_INICIAL)
-            sesion.ingresar(agente)
-          }}
+          onIngresar={alIngresar}
         />
       </main>
     )
@@ -50,7 +53,7 @@ export function App() {
         </header>
         <main key={sesion.generacion}>{renderizarPantalla(ruta, setRuta)}</main>
       </div>
-      {sesion.vencida && <DialogoReingreso onIngresar={sesion.ingresar} />}
+      {sesion.vencida && <DialogoReingreso onIngresar={alIngresar} />}
     </>
   )
 }

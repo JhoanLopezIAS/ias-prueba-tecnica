@@ -65,3 +65,5 @@ legend { font-weight: 700; padding: 0 6px; }
 textarea { width: 100%; min-height: 64px; }
 label.en-linea { display: inline; }
 input[type='checkbox'] { width: 24px; height: 24px; min-height: 24px; vertical-align: middle; }
+/* Mientras la sesión está vencida, los datos del formulario siguen en memoria pero no se ven. */
+.app[inert] { visibility: hidden; }
