@@ -7,8 +7,6 @@ import { TablaPedidos } from './TablaPedidos'
 import { usePedidos } from './usePedidos'
 import { useValorDiferido } from './useValorDiferido'
 
-const formatoConteo = new Intl.NumberFormat('es-CO')
-
 interface Props {
   onSolicitarDevolucion: (pedidoId: string) => void
 }
@@ -74,7 +72,7 @@ export function ConsultaPedidos({ onSolicitarDevolucion }: Readonly<Props>) {
       {consulta.isSuccess && (
         <>
           <p role="status" className="conteo">
-            {TEXTOS.consulta.resultados(formatoConteo.format(total), q)}
+            {TEXTOS.consulta.resultados(total, q)}
           </p>
           {total === 0 ? (
             <p className="aviso">{TEXTOS.consulta.vacio(q)}</p>

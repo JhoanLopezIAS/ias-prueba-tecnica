@@ -30,6 +30,21 @@ describe('Consulta de pedidos', () => {
     expect(fila).toContain('vie, 13 nov 2026')
   })
 
+  it.each([
+    ['P-1708812', 'AS-50211', 'Luz Dary Ospina Gómez', 'Rionegro', 'Entregado', '306.160', '09 de nov de 2026, 09:05', 'vie, 13 nov 2026'],
+    ['P-1709377', 'AS-50237', 'Gloria Patricia Arango Mejía', 'Marinilla', 'Entregado', '114.275', '10 de nov de 2026, 11:32', 'vie, 13 nov 2026'],
+    ['P-1711530', 'AS-48790', 'María Camila Peña Ríos', 'Pereira', 'En ruta', '138.540', '12 de nov de 2026, 17:47', 'vie, 20 nov 2026'],
+    ['P-1712088', 'AS-51902', 'Yurany Cardona Henao', 'Manizales', 'Entregado', '73.350', '12 de nov de 2026, 22:20', 'mié, 18 nov 2026'],
+    ['P-1713350', 'AS-49015', 'Ana Lucía Pena Villa', 'Armenia', 'En ruta', '212.000', '15 de nov de 2026, 14:02', 'mar, 24 nov 2026'],
+    ['P-1714456', 'AS-50211', 'Luz Dary Ospina Gómez', 'Rionegro', 'Registrado', '161.850', '17 de nov de 2026, 20:15', 'Sin ruta'],
+  ])('muestra %s con todos sus datos en hora de Colombia', async (pedido, ...esperados) => {
+    const { usuario } = renderizar()
+    await ingresarComo(usuario)
+    await screen.findByText('6 pedidos')
+    const fila = textoDeFila(pedido)
+    for (const dato of esperados) expect(fila).toContain(dato)
+  })
+
   it('muestra la hora de Colombia aunque el equipo esté en otra zona horaria', async () => {
     const { usuario } = renderizar()
     await ingresarComo(usuario)
@@ -75,7 +90,7 @@ describe('Consulta de pedidos', () => {
     await ingresarComo(usuario)
     await screen.findByText('6 pedidos')
     await usuario.type(screen.getByRole('searchbox'), 'cardona')
-    expect(await screen.findByText('1 pedidos para «cardona»')).toBeInTheDocument()
+    expect(await screen.findByText('1 pedido para «cardona»')).toBeInTheDocument()
     expect(screen.getByText('P-1712088')).toBeInTheDocument()
   })
 

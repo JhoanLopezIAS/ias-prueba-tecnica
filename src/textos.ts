@@ -1,5 +1,7 @@
 import type { Banco, EstadoPedido, Motivo, Orden, TipoCuenta } from './api/contrato'
 
+const formatoConteo = new Intl.NumberFormat('es-CO')
+
 export const TEXTOS = {
   menu: {
     consultaPedidos: 'Consulta de pedidos',
@@ -25,7 +27,10 @@ export const TEXTOS = {
     buscar: 'Buscar por código o nombre de asesora',
     ayudaBuscar: 'Por ejemplo AS-50211 o Ospina. La lista se actualiza al dejar de escribir.',
     ordenar: 'Ordenar por',
-    resultados: (total: string, q: string) => (q === '' ? `${total} pedidos` : `${total} pedidos para «${q}»`),
+    resultados: (total: number, q: string) => {
+      const cantidad = `${formatoConteo.format(total)} ${total === 1 ? 'pedido' : 'pedidos'}`
+      return q === '' ? cantidad : `${cantidad} para «${q}»`
+    },
     cargando: 'Cargando pedidos…',
     cargandoMas: 'Cargando más pedidos…',
     vacio: (q: string) => `No hay pedidos de C-17 para «${q}». Revise el código o el nombre.`,
